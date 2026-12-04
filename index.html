@@ -23,7 +23,9 @@ label{display:block;color:var(--mut)}
 label span{float:right;color:var(--fg);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
 #msg{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
-@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+.lfo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.lfo select{width:100%}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}.lfo{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
 <body>
@@ -74,6 +76,7 @@ const defs=[
  ['oscfreq','Frequência do oscilador',1,12,.1,4],
  ['oscspd','Velocidade do oscilador',-4,4,.05,1],
  ['key','Luma key (0 = off)',0,1,.01,0],
+ ['edge','Bordas (Sobel)',0,1,.01,0],
  ['ctol','Tolerância do chroma',0,.5,.005,.15],
  ['#','Feedback'],
  ['decay','Decaimento',.8,1,.001,.97],
@@ -83,12 +86,16 @@ const defs=[
  ['ox','Deslocamento X',-.02,.02,.0005,0],
  ['oy','Deslocamento Y',-.02,.02,.0005,0],
  ['kal','Caleidoscópio (segmentos)',0,12,1,0],
+ ['disp','Displacement pela fonte',0,1,.01,0],
+ ['dself','Displacement pelo feedback',0,1,.01,0],
  ['#','Saída'],
  ['split','Aberração RGB',0,1,.01,0],
  ['wob','Wobble',0,1,.01,0],
  ['post','Posterizar',0,1,.01,0],
  ['scan','Scanlines',0,1,.01,0],
  ['noise','Ruído',0,1,.01,0],
+ ['bloom','Glow',0,1,.01,0],
+ ['bsize','Tamanho do glow',1,12,.5,4],
  ['rdisp','Rutt-Etra: relevo',0,1,.01,.5],
  ['rdens','Rutt-Etra: linhas',20,90,1,60],
 ];
@@ -105,12 +112,39 @@ defs.forEach(d=>{
   out.textContent=fmt(v,step);SL[id]={inp,out,step};
   inp.oninput=()=>{P[id]=+inp.value;out.textContent=fmt(inp.value,step)};
 });
+P.lfo=[0,1,2].map(i=>({t:['zoom','hue','rot'][i],s:0,r:.2,d:0}));
 const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;P.r43=1;let lastW=320,lastH=240;
 const KEYS=Object.keys(DEF);
 const OSC=['Barras','Ondas','Anéis','Radial'],WIPE=['Fade','Cortina H','Cortina V','Radial'];
 function labels(){$('#bosc').textContent='Forma: '+OSC[P.osc];$('#bwipe').textContent='Transição: '+WIPE[P.wmode]}
 function sync(){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!P[b.dataset.t]));labels()}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;P[k]=P[k]?0:1;sync();if(k==='r43')startCam()});
+const SHAPES=['Seno','Triângulo','Serra','Quadrada','Aleatório'];
+const LFS=[0,1,2].map(()=>({ph:0,n:-1,v:0}));
+const lfoUI=[];
+{
+  const opts=defs.filter(d=>d[0]!=='#').map(d=>`<option value="${d[0]}">${d[1]}</option>`).join('');
+  const h=document.createElement('div');h.className='h';h.textContent='LFOs (movem um parâmetro sozinhos)';$('#sl').appendChild(h);
+  P.lfo.forEach((l,i)=>{
+    const w=document.createElement('div');w.className='lfo';
+    w.innerHTML=`<select aria-label="Alvo do LFO ${i+1}">${opts}</select><select aria-label="Forma do LFO ${i+1}">${SHAPES.map((n,j)=>`<option value="${j}">${n}</option>`).join('')}</select><div><label>Taxa (Hz)<span></span></label><input type="range" min=".02" max="4" step=".01" aria-label="Taxa do LFO ${i+1}"></div><div><label>Profundidade<span></span></label><input type="range" min="0" max="1" step=".01" aria-label="Profundidade do LFO ${i+1}"></div>`;
+    $('#sl').appendChild(w);
+    const se=w.querySelectorAll('select'),ip=w.querySelectorAll('input'),sp=w.querySelectorAll('span');
+    se[0].onchange=()=>{P.lfo[i].t=se[0].value};
+    se[1].onchange=()=>{P.lfo[i].s=+se[1].value};
+    ip[0].oninput=()=>{P.lfo[i].r=+ip[0].value;sp[0].textContent=(+ip[0].value).toFixed(2)};
+    ip[1].oninput=()=>{P.lfo[i].d=+ip[1].value;sp[1].textContent=(+ip[1].value).toFixed(2)};
+    lfoUI.push({se,ip,sp});
+  });
+}
+function syncLfo(){
+  P.lfo.forEach((l,i)=>{
+    const u=lfoUI[i];u.se[0].value=l.t;u.se[1].value=l.s;
+    u.ip[0].value=l.r;u.ip[1].value=l.d;
+    u.sp[0].textContent=(+l.r).toFixed(2);u.sp[1].textContent=(+l.d).toFixed(2);
+  });
+}
+syncLfo();
 $('#bosc').onclick=()=>{P.osc=(P.osc+1)%4;labels()};
 $('#bwipe').onclick=()=>{P.wmode=(P.wmode+1)%4;labels()};
 sync();
@@ -123,6 +157,9 @@ const BUILT={
  'Mandala':{amt:.2,decay:.97,zoom:1.01,rot:.02,hue:.05,kal:6},
  'Oscilador psicodélico':{amt:.3,oscmix:.5,oscfreq:5,decay:.95,zoom:1.02,rot:-.02,hue:.1,kal:4,osc:2},
  'Rutt-Etra neon':{re:1,amt:.5,decay:.85,rdisp:.8,hue:.03},
+ 'Contornos neon':{edge:.9,amt:.6,decay:.93,zoom:1.01,hue:.06,bloom:.7,bsize:5},
+ 'Turbulência':{amt:.15,decay:.98,zoom:1.003,disp:.4,dself:.6,hue:.03},
+ 'Respiração (LFO)':{amt:.25,decay:.97,zoom:1.02,hue:.03,lfo:[{t:'zoom',s:0,r:.12,d:.8},{t:'hue',s:1,r:.07,d:.6},{t:'rot',s:0,r:.2,d:.5}]},
 };
 let saved={};
 try{saved=JSON.parse(localStorage.getItem('mixer.presets')||'{}')}catch(e){}
@@ -136,7 +173,8 @@ function fillList(sel){
 function apply(o){
   const full=Object.assign(JSON.parse(JSON.stringify(DEF)),o);
   KEYS.forEach(k=>{P[k]=full[k];if(SL[k]){SL[k].inp.value=full[k];SL[k].out.textContent=fmt(full[k],SL[k].step)}});
-  sync();setSwatch();
+  P.lfo=[0,1,2].map(i=>Object.assign({},DEF.lfo[i],full.lfo[i]||{d:0}));
+  sync();setSwatch();syncLfo();
 }
 $('#pload').onclick=()=>{
   const [g,...r]=$('#plist').value.split(':'),n=r.join(':');
@@ -144,7 +182,7 @@ $('#pload').onclick=()=>{
 };
 $('#psave').onclick=()=>{
   const n=($('#pname').value.trim()||'Preset '+(Object.keys(saved).length+1)).slice(0,30);
-  const o={};KEYS.forEach(k=>o[k]=P[k]);saved[n]=o;persist();fillList('u:'+n);$('#pname').value='';
+  const o={};KEYS.forEach(k=>o[k]=P[k]);saved[n]=JSON.parse(JSON.stringify(o));persist();fillList('u:'+n);$('#pname').value='';
   msg.textContent='Preset “'+n+'” salvo.';setTimeout(()=>msg.textContent='',2500);
 };
 $('#pdel').onclick=()=>{
@@ -157,8 +195,8 @@ fillList();
 const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FB=HEAD+`
-uniform sampler2D cam,prev;uniform vec2 cs;uniform vec3 ckey;
-uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol;
+uniform sampler2D cam,prev;uniform vec2 cs,ts;uniform vec3 ckey;
+uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself;
 const mat3 YIQ=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
 const mat3 RGB=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
 vec3 hs(vec3 c,float a){float s=sin(a),co=cos(a);vec3 y=YIQ*c;y.yz=mat2(co,-s,s,co)*y.yz;return RGB*y;}
@@ -174,30 +212,43 @@ vec3 oscf(vec2 p){
   float a=sin(x*oscfreq*6.28318-ph);
   return (.5+.5*cos(6.28318*(a*.25+vec3(0.,.33,.67)+t*.03)))*smoothstep(-.3,.3,a);
 }
+float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
+float lm(vec2 p){return luma(texture2D(cam,p).rgb);}
+vec2 dv(vec3 c){float l=luma(c),a=l*12.566;return l*vec2(cos(a),sin(a));}
 void main(){
   vec2 q=fold(v);
   vec2 d=(q-.5)*vec2(ar,1.);float c=cos(rot),s=sin(rot);
-  vec2 u=(mat2(c,-s,s,c)*d)/zoom/vec2(ar,1.)+.5+vec2(ox,oy);
-  vec3 f=texture2D(prev,u).rgb;
-  if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
-  f=clamp(hs(f,hue),0.,1.)*decay;
+  vec2 u0=(mat2(c,-s,s,c)*d)/zoom/vec2(ar,1.)+.5+vec2(ox,oy);
   vec2 cu=(q-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;
   vec3 k=texture2D(cam,cu).rgb;
   vec3 o=oscf(q);
   if(chroma>.5){float dd=length((YIQ*k).yz-(YIQ*ckey).yz);k=mix(o,k,smoothstep(ctol,ctol+.08,dd));}
+  if(edge>0.){
+    vec2 e=ts*1.5;
+    float p0=lm(cu+e*vec2(-1.,-1.)),p1=lm(cu+e*vec2(0.,-1.)),p2=lm(cu+e*vec2(1.,-1.));
+    float p3=lm(cu+e*vec2(-1.,0.)),p5=lm(cu+e*vec2(1.,0.));
+    float p6=lm(cu+e*vec2(-1.,1.)),p7=lm(cu+e*vec2(0.,1.)),p8=lm(cu+e*vec2(1.,1.));
+    float gx=(p2+2.*p5+p8)-(p0+2.*p3+p6),gy=(p6+2.*p7+p8)-(p0+2.*p1+p2);
+    k=mix(k,vec3(clamp(length(vec2(gx,gy))*3.,0.,1.)),edge);
+  }
   float m=oscmix;
   if(wmode>.5){
     float pos=wmode<1.5?q.x:wmode<2.5?q.y:length(d)/(.5*length(vec2(ar,1.)));
     m=1.-smoothstep(oscmix-.01,oscmix+.01,pos);
   }
   vec3 sc=mix(k,o,m);
-  float l=dot(sc,vec3(.299,.587,.114)),g=1.;
+  vec2 u=u0+dv(sc)*disp*.05;
+  if(dself>0.)u+=dv(texture2D(prev,u0).rgb)*dself*.05;
+  vec3 f=texture2D(prev,u).rgb;
+  if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
+  f=clamp(hs(f,hue),0.,1.)*decay;
+  float l=luma(sc),g=1.;
   if(key>0.){g=smoothstep(key-.05,key+.05,l);if(kinv>.5)g=1.-g;}
   gl_FragColor=vec4(mix(f,sc,amt*g),1.);
 }`;
 const DS=HEAD+`
 uniform sampler2D tex;uniform vec2 res;
-uniform float t,split,wob,scan,noise,post,inv,sol,re,rdisp,rdens;
+uniform float t,split,wob,scan,noise,post,inv,sol,re,rdisp,rdens,bloom,bsize;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 u=v;
@@ -216,6 +267,11 @@ void main(){
   }else{
     float d=split*.03;
     c=vec3(texture2D(tex,u+vec2(d,0.)).r,texture2D(tex,u).g,texture2D(tex,u-vec2(d,0.)).b);
+  }
+  if(bloom>0.){
+    vec2 o=bsize/res;vec3 g=vec3(0.);
+    for(int i=0;i<8;i++){float a=float(i)*.785398;vec2 d=vec2(cos(a),sin(a))*o;g+=texture2D(tex,u+d).rgb+texture2D(tex,u+d*2.2).rgb;}
+    c+=max(g/16.-.15,0.)*bloom*3.;
   }
   if(sol>.5)c=mix(c,1.-c,step(.5,c));
   if(inv>.5)c=1.-c;
@@ -343,11 +399,30 @@ recBtn.onclick=()=>{
 };
 
 // ---- loop ----
-const FBK=['amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
-const DSK=['split','wob','scan','noise','post','inv','sol','re','rdisp','rdens'];
+let tPrev=0;
+function modulate(dt){
+  const E=Object.assign({},P);
+  P.lfo.forEach((l,i)=>{
+    if(!(l.d>0)||!SL[l.t])return;
+    const st=LFS[i];st.ph+=l.r*dt;
+    const f=st.ph-Math.floor(st.ph);let w;
+    if(l.s===0)w=Math.sin(6.28318*st.ph);
+    else if(l.s===1)w=4*Math.abs(f-.5)-1;
+    else if(l.s===2)w=2*f-1;
+    else if(l.s===3)w=f<.5?1:-1;
+    else{const n=Math.floor(st.ph);if(n!==st.n){st.n=n;st.v=Math.random()*2-1}w=st.v}
+    const mn=+SL[l.t].inp.min,mx=+SL[l.t].inp.max;
+    E[l.t]=Math.min(mx,Math.max(mn,E[l.t]+w*l.d*(mx-mn)/2));
+  });
+  E.kal=Math.round(E.kal);
+  return E;
+}
+const FBK=['edge','disp','dself','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const DSK=['bloom','bsize','split','wob','scan','noise','post','inv','sol','re','rdisp','rdens'];
 let cur=0;
 function frame(ms){
   const t=ms/1000;resize();
+  const dt=Math.min(Math.max(t-tPrev,0),.1);tPrev=t;const E=modulate(dt);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   let vw=lastW,vh=lastH;
@@ -363,16 +438,16 @@ function frame(ms){
   gl.useProgram(pf);
   gl.uniform1i(L(pf,'cam'),0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(L(pf,'prev'),1);
-  U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
+  U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ts',1/lastW,1/lastH);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
   U(pf,'t',t%1000);U(pf,'ar',ca);
-  FBK.forEach(k=>U(pf,k,P[k]));
+  FBK.forEach(k=>U(pf,k,E[k]));
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
   gl.useProgram(pd);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst.t);gl.uniform1i(L(pd,'tex'),1);
   U(pd,'res',W,H);U(pd,'t',t%100);
-  DSK.forEach(k=>U(pd,k,P[k]));
+  DSK.forEach(k=>U(pd,k,E[k]));
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   cur=1-cur;requestAnimationFrame(frame);
 }
