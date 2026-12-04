@@ -5,21 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mixer de vídeo</title>
 <style>
-:root{--bg:#0d0d10;--panel:rgba(14,14,18,.84);--fg:#e8e6df;--mut:#8c8a84;--acc:#ff4f2e;--line:#2a2a31;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--bg:#0d0d10;--panel:rgba(14,14,18,.86);--fg:#e8e6df;--mut:#8c8a84;--acc:#ff4f2e;--line:#2a2a31;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,sans-serif;overflow:hidden;color-scheme:dark}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
-#ui{position:fixed;left:0;right:0;bottom:0;max-height:46%;overflow-y:auto;background:var(--panel);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));transition:transform .25s}
+#ui{position:fixed;left:0;right:0;bottom:0;max-height:50%;overflow-y:auto;background:var(--panel);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));transition:transform .25s}
 #ui.off{transform:translateY(110%)}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-button{font:inherit;color:var(--fg);background:#1d1d23;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px}
+button,select,input[type=text]{font:inherit;color:var(--fg);background:#1d1d23;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px}
+input[type=text]{flex:1;min-width:120px}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+button.armed{outline:2px dashed var(--acc)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+.h{grid-column:1/-1;margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--acc);font-weight:600}
 label{display:block;color:var(--mut)}
 label span{float:right;color:var(--fg);font-variant-numeric:tabular-nums}
 input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
-#msg{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;color:var(--fg);font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+#msg{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
@@ -28,86 +31,191 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
 <div id="msg"></div>
 <div id="ui">
   <div class="row">
+    <select id="plist" aria-label="Presets"></select>
+    <button id="pload">Carregar</button>
+    <button id="pdel">Apagar</button>
+  </div>
+  <div class="row">
+    <input type="text" id="pname" placeholder="Nome do novo preset" maxlength="30">
+    <button id="psave">Salvar atual</button>
+  </div>
+  <div class="row">
     <button id="cam">Ativar câmera</button>
     <button id="flip">Trocar câmera</button>
     <button id="clear">Limpar feedback</button>
+    <button id="rec">Gravar</button>
+  </div>
+  <div class="row">
+    <button id="bosc"></button>
+    <button id="bwipe"></button>
+    <button data-t="chroma" aria-pressed="false">Chroma key</button>
+    <button id="pick">Pegar cor do chroma</button>
+    <button data-t="kinv" aria-pressed="false">Inverter luma key</button>
+    <button data-t="re" aria-pressed="false">Rutt-Etra</button>
     <button data-t="mir" aria-pressed="false">Espelhar</button>
     <button data-t="inv" aria-pressed="false">Inverter</button>
     <button data-t="sol" aria-pressed="false">Solarizar</button>
-    <button data-t="kinv" aria-pressed="false">Inverter key</button>
   </div>
   <div class="grid" id="sl"></div>
 </div>
 
 <script>
 const $=s=>document.querySelector(s);
-const cv=$('#c'), msg=$('#msg'), ui=$('#ui');
-const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false});
+const cv=$('#c'),msg=$('#msg'),ui=$('#ui');
+const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
 if(!gl){msg.textContent='Este navegador não suporta WebGL.';throw 0}
 
 // ---- parâmetros ----
 const defs=[
- ['mix','Entrada da câmera',0,1,.01,.25],
+ ['#','Fonte e mistura'],
+ ['amt','Entrada na mistura',0,1,.01,.25],
+ ['oscmix','Câmera → oscilador',0,1,.01,0],
+ ['oscfreq','Frequência do oscilador',1,12,.1,4],
+ ['oscspd','Velocidade do oscilador',-4,4,.05,1],
  ['key','Luma key (0 = off)',0,1,.01,0],
+ ['ctol','Tolerância do chroma',0,.5,.005,.15],
+ ['#','Feedback'],
  ['decay','Decaimento',.8,1,.001,.97],
- ['zoom','Zoom do feedback',.95,1.05,.001,1.02],
+ ['zoom','Zoom',.95,1.05,.001,1.02],
  ['rot','Rotação',-.1,.1,.001,.01],
  ['hue','Matiz',-.3,.3,.005,.02],
+ ['ox','Deslocamento X',-.02,.02,.0005,0],
+ ['oy','Deslocamento Y',-.02,.02,.0005,0],
+ ['kal','Caleidoscópio (segmentos)',0,12,1,0],
+ ['#','Saída'],
  ['split','Aberração RGB',0,1,.01,0],
  ['wob','Wobble',0,1,.01,0],
  ['post','Posterizar',0,1,.01,0],
  ['scan','Scanlines',0,1,.01,0],
  ['noise','Ruído',0,1,.01,0],
+ ['rdisp','Rutt-Etra: relevo',0,1,.01,.5],
+ ['rdens','Rutt-Etra: linhas',20,90,1,60],
 ];
-const P={mir:0,inv:0,sol:0,kinv:0};
-defs.forEach(([id,name,min,max,step,v])=>{
-  P[id]=v;
+const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0]};
+const SL={};
+const fmt=(v,s)=>(+v).toFixed(s<.01?3:s<1?2:0);
+defs.forEach(d=>{
+  if(d[0]==='#'){const h=document.createElement('div');h.className='h';h.textContent=d[1];$('#sl').appendChild(h);return}
+  const [id,name,min,max,step,v]=d;P[id]=v;
   const w=document.createElement('div');
-  w.innerHTML=`<label for="s_${id}">${name}<span id="o_${id}">${v}</span></label><input id="s_${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;
+  w.innerHTML=`<label for="s_${id}">${name}<span></span></label><input id="s_${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;
   $('#sl').appendChild(w);
   const inp=w.querySelector('input'),out=w.querySelector('span');
-  inp.oninput=()=>{P[id]=+inp.value;out.textContent=(+inp.value).toFixed(step<.01?3:2)};
+  out.textContent=fmt(v,step);SL[id]={inp,out,step};
+  inp.oninput=()=>{P[id]=+inp.value;out.textContent=fmt(inp.value,step)};
 });
-document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
-  const k=b.dataset.t;P[k]=P[k]?0:1;b.setAttribute('aria-pressed',!!P[k]);
-});
-cv.onclick=()=>ui.classList.toggle('off');
+const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;
+const KEYS=Object.keys(DEF);
+const OSC=['Barras','Ondas','Anéis','Radial'],WIPE=['Fade','Cortina H','Cortina V','Radial'];
+function labels(){$('#bosc').textContent='Forma: '+OSC[P.osc];$('#bwipe').textContent='Transição: '+WIPE[P.wmode]}
+function sync(){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!P[b.dataset.t]));labels()}
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;P[k]=P[k]?0:1;sync()});
+$('#bosc').onclick=()=>{P.osc=(P.osc+1)%4;labels()};
+$('#bwipe').onclick=()=>{P.wmode=(P.wmode+1)%4;labels()};
+sync();
+
+// ---- presets ----
+const BUILT={
+ 'Limpo':{},
+ 'Túnel':{amt:.2,decay:.96,zoom:1.03,rot:.01,hue:.02},
+ 'Espiral colorida':{amt:.15,decay:.98,zoom:1.015,rot:.04,hue:.08,split:.3},
+ 'Mandala':{amt:.2,decay:.97,zoom:1.01,rot:.02,hue:.05,kal:6},
+ 'Oscilador psicodélico':{amt:.3,oscmix:.5,oscfreq:5,decay:.95,zoom:1.02,rot:-.02,hue:.1,kal:4,osc:2},
+ 'Rutt-Etra neon':{re:1,amt:.5,decay:.85,rdisp:.8,hue:.03},
+};
+let saved={};
+try{saved=JSON.parse(localStorage.getItem('mixer.presets')||'{}')}catch(e){}
+function persist(){try{localStorage.setItem('mixer.presets',JSON.stringify(saved))}catch(e){msg.textContent='Não foi possível salvar neste navegador.'}}
+function fillList(sel){
+  const l=$('#plist');l.innerHTML='';
+  const add=(n,g)=>{const o=document.createElement('option');o.value=g+':'+n;o.textContent=(g==='u'?'★ ':'')+n;l.appendChild(o)};
+  Object.keys(BUILT).forEach(n=>add(n,'b'));Object.keys(saved).forEach(n=>add(n,'u'));
+  if(sel)l.value=sel;
+}
+function apply(o){
+  const full=Object.assign(JSON.parse(JSON.stringify(DEF)),o);
+  KEYS.forEach(k=>{P[k]=full[k];if(SL[k]){SL[k].inp.value=full[k];SL[k].out.textContent=fmt(full[k],SL[k].step)}});
+  sync();setSwatch();
+}
+$('#pload').onclick=()=>{
+  const [g,...r]=$('#plist').value.split(':'),n=r.join(':');
+  apply(g==='b'?BUILT[n]:saved[n]||{});
+};
+$('#psave').onclick=()=>{
+  const n=($('#pname').value.trim()||'Preset '+(Object.keys(saved).length+1)).slice(0,30);
+  const o={};KEYS.forEach(k=>o[k]=P[k]);saved[n]=o;persist();fillList('u:'+n);$('#pname').value='';
+  msg.textContent='Preset “'+n+'” salvo.';setTimeout(()=>msg.textContent='',2500);
+};
+$('#pdel').onclick=()=>{
+  const [g,...r]=$('#plist').value.split(':'),n=r.join(':');
+  if(g!=='u')return;delete saved[n];persist();fillList();
+};
+fillList();
 
 // ---- shaders ----
 const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FB=HEAD+`
-uniform sampler2D cam,prev;uniform vec2 cs;
-uniform float mixv,decay,zoom,rot,hue,key,kinv,mir;
-vec3 hs(vec3 c,float a){
-  float s=sin(a),co=cos(a);
-  mat3 t=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
-  mat3 ti=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
-  vec3 y=t*c;y.yz=mat2(co,-s,s,co)*y.yz;return ti*y;
+uniform sampler2D cam,prev;uniform vec2 cs;uniform vec3 ckey;
+uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol;
+const mat3 YIQ=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
+const mat3 RGB=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
+vec3 hs(vec3 c,float a){float s=sin(a),co=cos(a);vec3 y=YIQ*c;y.yz=mat2(co,-s,s,co)*y.yz;return RGB*y;}
+vec2 fold(vec2 p){
+  if(kal<1.5)return p;
+  vec2 d=(p-.5)*vec2(ar,1.);float a=atan(d.y,d.x),r=length(d),s=6.28318/kal;
+  a=abs(mod(a,s)-s*.5);d=r*vec2(cos(a),sin(a));return d/vec2(ar,1.)+.5;
+}
+vec3 oscf(vec2 p){
+  vec2 d=(p-.5)*vec2(ar,1.);float ph=t*oscspd,x;
+  if(osc<.5)x=p.x;else if(osc<1.5)x=p.y+.08*sin(p.x*9.+ph);
+  else if(osc<2.5)x=length(d)*1.4;else x=atan(d.y,d.x)/6.28318*2.;
+  float a=sin(x*oscfreq*6.28318-ph);
+  return (.5+.5*cos(6.28318*(a*.25+vec3(0.,.33,.67)+t*.03)))*smoothstep(-.3,.3,a);
 }
 void main(){
-  vec2 u=v-.5;float c=cos(rot),s=sin(rot);
-  u=mat2(c,-s,s,c)*u/zoom+.5;
+  vec2 q=fold(v);
+  vec2 d=(q-.5)*vec2(ar,1.);float c=cos(rot),s=sin(rot);
+  vec2 u=(mat2(c,-s,s,c)*d)/zoom/vec2(ar,1.)+.5+vec2(ox,oy);
   vec3 f=texture2D(prev,u).rgb;
   if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
   f=clamp(hs(f,hue),0.,1.)*decay;
-  vec2 cu=(v-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;
+  vec2 cu=(q-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;
   vec3 k=texture2D(cam,cu).rgb;
-  float l=dot(k,vec3(.299,.587,.114));
-  float m=1.;
-  if(key>0.){m=smoothstep(key-.05,key+.05,l);if(kinv>.5)m=1.-m;}
-  gl_FragColor=vec4(mix(f,k,mixv*m),1.);
+  vec3 o=oscf(q);
+  if(chroma>.5){float dd=length((YIQ*k).yz-(YIQ*ckey).yz);k=mix(o,k,smoothstep(ctol,ctol+.08,dd));}
+  float m=oscmix;
+  if(wmode>.5){
+    float pos=wmode<1.5?q.x:wmode<2.5?q.y:length(d)/(.5*length(vec2(ar,1.)));
+    m=1.-smoothstep(oscmix-.01,oscmix+.01,pos);
+  }
+  vec3 sc=mix(k,o,m);
+  float l=dot(sc,vec3(.299,.587,.114)),g=1.;
+  if(key>0.){g=smoothstep(key-.05,key+.05,l);if(kinv>.5)g=1.-g;}
+  gl_FragColor=vec4(mix(f,sc,amt*g),1.);
 }`;
 const DS=HEAD+`
 uniform sampler2D tex;uniform vec2 res;
-uniform float t,split,wob,scan,noise,post,inv,sol;
+uniform float t,split,wob,scan,noise,post,inv,sol,re,rdisp,rdens;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 u=v;
   u.x+=sin(v.y*40.+t*4.)*wob*.02;
   u.y+=sin(v.x*7.+t*1.3)*wob*.01;
-  float d=split*.03;
-  vec3 c=vec3(texture2D(tex,u+vec2(d,0.)).r,texture2D(tex,u).g,texture2D(tex,u-vec2(d,0.)).b);
+  vec3 c=vec3(0.);
+  if(re>.5){
+    float sp=1./rdens,y0=floor(u.y/sp)*sp;
+    for(int j=0;j<12;j++){
+      float yy=y0-float(j)*sp;
+      vec3 s=texture2D(tex,vec2(u.x,yy)).rgb;
+      float l=dot(s,vec3(.299,.587,.114));
+      float dy=abs(u.y-(yy+l*rdisp*.12));
+      c=max(c,s*(1.-smoothstep(0.,1.8/res.y,dy))*1.3);
+    }
+  }else{
+    float d=split*.03;
+    c=vec3(texture2D(tex,u+vec2(d,0.)).r,texture2D(tex,u).g,texture2D(tex,u-vec2(d,0.)).b);
+  }
   if(sol>.5)c=mix(c,1.-c,step(.5,c));
   if(inv>.5)c=1.-c;
   if(post>0.){float n=mix(32.,3.,post);c=floor(c*n+.5)/n;}
@@ -117,11 +225,13 @@ void main(){
 }`;
 function prog(fs){
   const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
-    if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+    if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));msg.textContent='Erro no shader: '+gl.getShaderInfoLog(o)}return o};
   const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));
-  gl.linkProgram(p);p.u=n=>gl.getUniformLocation(p,n);return p;
+  gl.linkProgram(p);p.c={};return p;
 }
 const pf=prog(FB),pd=prog(DS);
+function L(p,n){let l=p.c[n];if(l===undefined)l=p.c[n]=gl.getUniformLocation(p,n);return l}
+const U=(p,n,...a)=>{const l=L(p,n);if(l===null)return;a.length===1?gl.uniform1f(l,a[0]):a.length===2?gl.uniform2f(l,a[0],a[1]):gl.uniform3f(l,a[0],a[1],a[2])};
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
 [pf,pd].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
@@ -151,7 +261,7 @@ function resize(){
 addEventListener('resize',resize);resize();
 $('#clear').onclick=()=>fbo.forEach(o=>{gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clear(gl.COLOR_BUFFER_BIT)});
 
-// ---- fonte de vídeo: câmera, ou gerador se a câmera falhar ----
+// ---- fonte de vídeo ----
 const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;
 const gen=document.createElement('canvas');gen.width=320;gen.height=240;
 const g2=gen.getContext('2d');
@@ -161,8 +271,7 @@ async function startCam(){
   try{
     const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}});
     vid.srcObject=s;await vid.play();useCam=true;msg.textContent='';
-    const front=s.getVideoTracks()[0].getSettings().facingMode==='user'||facing==='user';
-    P.mir=front?1:0;document.querySelector('[data-t=mir]').setAttribute('aria-pressed',!!P.mir);
+    P.mir=(s.getVideoTracks()[0].getSettings().facingMode==='user'||facing==='user')?1:0;sync();
   }catch(e){
     useCam=false;
     msg.textContent='Sem acesso à câmera ('+(e.name||'erro')+'). Usando um gerador de teste. Toque em “Ativar câmera” e permita o acesso. Se continuar bloqueado, abra esta página em uma aba própria do Chrome (HTTPS).';
@@ -170,7 +279,6 @@ async function startCam(){
 }
 $('#cam').onclick=()=>startCam();
 $('#flip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
-
 function drawGen(t){
   g2.fillStyle='rgba(0,0,0,.25)';g2.fillRect(0,0,320,240);
   g2.fillStyle=`hsl(${t*60%360},90%,60%)`;
@@ -178,36 +286,89 @@ function drawGen(t){
   g2.fillStyle='#fff';g2.fillRect((t*70)%360-20,0,10,240);
 }
 
+// ---- chroma: pegar cor tocando na imagem ----
+let picking=false,lastCs=[1,1],lastW=320,lastH=240;
+function setSwatch(){const c=P.ckey.map(x=>Math.round(x*255));$('#pick').style.borderColor=`rgb(${c})`;$('#pick').style.borderWidth='3px'}
+setSwatch();
+$('#pick').onclick=()=>{picking=!picking;$('#pick').classList.toggle('armed',picking);
+  if(picking){msg.textContent='Toque na imagem, na cor que deve sumir.';if(!ui.classList.contains('off'))ui.classList.add('off')}};
+function pickAt(e){
+  const r=cv.getBoundingClientRect();
+  const vx=(e.clientX-r.left)/r.width,vy=1-(e.clientY-r.top)/r.height;
+  let cx=(vx-.5)*lastCs[0]+.5;const cy=(vy-.5)*lastCs[1]+.5;if(P.mir)cx=1-cx;
+  const px=Math.min(Math.max(Math.round(cx*lastW)-2,0),lastW-5),py=Math.min(Math.max(Math.round(cy*lastH)-2,0),lastH-5);
+  const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,camTex,0);
+  const b=new Uint8Array(100);gl.readPixels(px,py,5,5,gl.RGBA,gl.UNSIGNED_BYTE,b);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(f);
+  const a=[0,0,0];for(let i=0;i<25;i++)for(let k=0;k<3;k++)a[k]+=b[i*4+k]/25/255;
+  P.ckey=a;P.chroma=1;picking=false;$('#pick').classList.remove('armed');sync();setSwatch();
+  msg.textContent='Cor escolhida. Ajuste a tolerância do chroma.';setTimeout(()=>msg.textContent='',3000);
+  ui.classList.remove('off');
+}
+cv.onclick=e=>{picking?pickAt(e):ui.classList.toggle('off')};
+
+// ---- gravação ----
+let mr=null,chunks=[],tmr=null,t0=0,mime='';
+const recBtn=$('#rec');
+function pickMime(){
+  return ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
+}
+recBtn.onclick=()=>{
+  if(mr&&mr.state==='recording'){mr.stop();return}
+  if(!window.MediaRecorder){msg.textContent='Este navegador não suporta gravação.';return}
+  mime=pickMime();
+  const stream=cv.captureStream(30);
+  mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});
+  chunks=[];
+  mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  mr.onstop=()=>{
+    clearInterval(tmr);recBtn.setAttribute('aria-pressed',false);recBtn.textContent='Gravar';
+    const type=mime||'video/webm';
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob(chunks,{type}));
+    a.download='mixer-'+Date.now()+(type.includes('mp4')?'.mp4':'.webm');
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+    msg.textContent='Gravação salva em Downloads.';setTimeout(()=>msg.textContent='',3000);
+  };
+  mr.start(1000);t0=Date.now();
+  recBtn.setAttribute('aria-pressed',true);
+  const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);recBtn.textContent='Parar '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+  tick();tmr=setInterval(tick,500);
+};
+
 // ---- loop ----
+const FBK=['amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const DSK=['split','wob','scan','noise','post','inv','sol','re','rdisp','rdens'];
 let cur=0;
 function frame(ms){
   const t=ms/1000;resize();
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
-  let vw=320,vh=240;
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  let vw=lastW,vh=lastH;
   if(useCam&&vid.readyState>=2){vw=vid.videoWidth;vh=vid.videoHeight;
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);}
-  else if(!useCam){drawGen(t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gen);}
+  else if(!useCam){vw=320;vh=240;drawGen(t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gen);}
+  lastW=vw;lastH=vh;
   const ca=W/H,va=vw/vh;
-  const cs=ca>va?[1,va/ca]:[ca/va,1];
+  lastCs=ca>va?[1,va/ca]:[ca/va,1];
 
   const src=fbo[cur],dst=fbo[1-cur];
   gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);
   gl.useProgram(pf);
-  gl.uniform1i(pf.u('cam'),0);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(pf.u('prev'),1);
-  gl.uniform2f(pf.u('cs'),cs[0],cs[1]);
-  gl.uniform1f(pf.u('mixv'),P.mix);gl.uniform1f(pf.u('decay'),P.decay);
-  gl.uniform1f(pf.u('zoom'),P.zoom);gl.uniform1f(pf.u('rot'),P.rot);
-  gl.uniform1f(pf.u('hue'),P.hue);gl.uniform1f(pf.u('key'),P.key);
-  gl.uniform1f(pf.u('kinv'),P.kinv);gl.uniform1f(pf.u('mir'),P.mir);
+  gl.uniform1i(L(pf,'cam'),0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(L(pf,'prev'),1);
+  U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
+  U(pf,'t',t%1000);U(pf,'ar',ca);
+  FBK.forEach(k=>U(pf,k,P[k]));
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
   gl.useProgram(pd);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst.t);gl.uniform1i(pd.u('tex'),1);
-  gl.uniform2f(pd.u('res'),W,H);gl.uniform1f(pd.u('t'),t%100);
-  ['split','wob','scan','noise','post','inv','sol'].forEach(k=>gl.uniform1f(pd.u(k),P[k]));
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst.t);gl.uniform1i(L(pd,'tex'),1);
+  U(pd,'res',W,H);U(pd,'t',t%100);
+  DSK.forEach(k=>U(pd,k,P[k]));
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   cur=1-cur;requestAnimationFrame(frame);
 }
