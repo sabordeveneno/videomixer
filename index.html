@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mixer de vídeo</title>
-<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.1/build/mp4-muxer.js"></script>
 <style>
 :root{--bg:#0d0d10;--panel:rgba(14,14,18,.86);--fg:#e8e6df;--mut:#8c8a84;--acc:#ff4f2e;--line:#2a2a31;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
@@ -106,7 +105,7 @@ defs.forEach(d=>{
   out.textContent=fmt(v,step);SL[id]={inp,out,step};
   inp.oninput=()=>{P[id]=+inp.value;out.textContent=fmt(inp.value,step)};
 });
-const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;P.r43=1;let cfr=false,lastW=320,lastH=240;
+const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;P.r43=1;let lastW=320,lastH=240;
 const KEYS=Object.keys(DEF);
 const OSC=['Barras','Ondas','Anéis','Radial'],WIPE=['Fade','Cortina H','Cortina V','Radial'];
 function labels(){$('#bosc').textContent='Forma: '+OSC[P.osc];$('#bwipe').textContent='Transição: '+WIPE[P.wmode]}
@@ -249,7 +248,6 @@ function tex(){
 const camTex=tex();
 let W=0,H=0,fbo=[];
 function resize(){
-  if(cfr)return;
   const r=Math.min(devicePixelRatio||1,1.5);
   let w,h;
   if(P.r43){const k=960/Math.max(lastW,lastH);w=Math.round(lastW*k)&~1;h=Math.round(lastH*k)&~1}
@@ -320,7 +318,7 @@ const recBtn=$('#rec');
 function pickMime(){
   return ['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(m=>window.MediaRecorder&&MediaRecorder.isTypeSupported(m))||'';
 }
-function recMR(){
+recBtn.onclick=()=>{
   if(mr&&mr.state==='recording'){mr.stop();return}
   if(!window.MediaRecorder){msg.textContent='Este navegador não suporta gravação.';return}
   mime=pickMime();
@@ -342,69 +340,6 @@ function recMR(){
   recBtn.setAttribute('aria-pressed',true);
   const tick=()=>{const s=Math.floor((Date.now()-t0)/1000);recBtn.textContent='Parar '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
   tick();tmr=setInterval(tick,500);
-};
-
-// ---- gravação MP4 com framerate constante (WebCodecs) ----
-const FPS=30;
-let enc=null,mux=null,tgt=null,rec0=0,nWrit=0,cfrTmr=null,nChunks=0,gotCfg=false,swPref=false,cfrBad=false;
-function cfrFail(m){
-  try{enc&&enc.close()}catch(e){}
-  if(!swPref){swPref=true;msg.textContent='MP4 falhou ('+m+'). Grave de novo: vou usar o encoder por software.'}
-  else{cfrBad=true;msg.textContent='MP4 falhou ('+m+'). A próxima gravação será em WebM.'}
-}
-function recDone(){clearInterval(cfrTmr);recBtn.setAttribute('aria-pressed',false);recBtn.textContent='Gravar'}
-function saveBlob(b,ext){
-  const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mixer-'+Date.now()+ext;
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
-}
-async function startCFR(){
-  const w=W&~1,h=H&~1;
-  let cfg=null;
-  for(const codec of ['avc1.640033','avc1.640028','avc1.4d0028']){
-    const c={codec,width:w,height:h,bitrate:8e6,framerate:FPS,hardwareAcceleration:swPref?'prefer-software':'no-preference'};
-    const s=await VideoEncoder.isConfigSupported(c);
-    if(s.supported){cfg=c;break}
-  }
-  if(!cfg)throw new Error('H.264 não suportado');
-  tgt=new Mp4Muxer.ArrayBufferTarget();
-  mux=new Mp4Muxer.Muxer({target:tgt,video:{codec:'avc',width:w,height:h},fastStart:'in-memory'});
-  enc=new VideoEncoder({output:(c,m)=>{nChunks++;if(m&&m.decoderConfig)gotCfg=true;mux.addVideoChunk(c,m)},error:e=>{cfr=false;recDone();cfrFail(e.message)}});
-  enc.configure(cfg);
-  rec0=performance.now();nWrit=0;nChunks=0;gotCfg=false;cfr=true;
-}
-function capture(){
-  if(!cfr||!enc||enc.state!=='configured')return;
-  const n=Math.floor((performance.now()-rec0)*FPS/1000);
-  let k=0;
-  while(nWrit<=n&&k<5&&enc.encodeQueueSize<40){
-    try{
-      const f=new VideoFrame(cv,{timestamp:Math.round(nWrit*1e6/FPS)});
-      enc.encode(f,{keyFrame:nWrit%FPS===0});f.close();
-    }catch(e){cfr=false;recDone();cfrFail(e.message);return}
-    nWrit++;k++;
-  }
-}
-recBtn.onclick=async()=>{
-  if(cfr){
-    cfr=false;recDone();
-    try{
-      await enc.flush();
-      if(!nChunks||!gotCfg)throw new Error(nChunks+' blocos, configuração '+(gotCfg?'ok':'ausente'));
-      mux.finalize();saveBlob(new Blob([tgt.buffer],{type:'video/mp4'}),'.mp4');
-      msg.textContent='MP4 salvo em Downloads ('+FPS+' fps constante).';
-    }catch(e){cfrFail(e.message)}
-    setTimeout(()=>msg.textContent='',3500);return;
-  }
-  if(mr&&mr.state==='recording'){recMR();return}
-  if(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer&&!cfrBad){
-    try{
-      await startCFR();
-      recBtn.setAttribute('aria-pressed',true);
-      const tick=()=>{const s=Math.floor((performance.now()-rec0)/1000);recBtn.textContent='Parar '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
-      tick();cfrTmr=setInterval(tick,500);return;
-    }catch(e){msg.textContent='MP4 constante indisponível ('+e.message+'). Gravando em WebM.'}
-  }else if(!cfrBad)msg.textContent='Este navegador não tem WebCodecs. Gravando com MediaRecorder (framerate variável).';
-  recMR();
 };
 
 // ---- loop ----
@@ -439,7 +374,7 @@ function frame(ms){
   U(pd,'res',W,H);U(pd,'t',t%100);
   DSK.forEach(k=>U(pd,k,P[k]));
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
-  capture();cur=1-cur;requestAnimationFrame(frame);
+  cur=1-cur;requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 </script>
