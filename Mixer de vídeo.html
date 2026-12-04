@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mixer de vídeo</title>
+<style>
+:root{--bg:#0d0d10;--panel:rgba(14,14,18,.84);--fg:#e8e6df;--mut:#8c8a84;--acc:#ff4f2e;--line:#2a2a31;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font:14px/1.3 system-ui,sans-serif;overflow:hidden;color-scheme:dark}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+#ui{position:fixed;left:0;right:0;bottom:0;max-height:46%;overflow-y:auto;background:var(--panel);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));transition:transform .25s}
+#ui.off{transform:translateY(110%)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:inherit;color:var(--fg);background:#1d1d23;border:1px solid var(--line);border-radius:6px;padding:8px 12px;min-height:40px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 18px}
+label{display:block;color:var(--mut)}
+label span{float:right;color:var(--fg);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
+#msg{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));left:10px;right:10px;color:var(--fg);font-size:12px;text-shadow:0 1px 3px #000;pointer-events:none}
+@media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="msg"></div>
+<div id="ui">
+  <div class="row">
+    <button id="cam">Ativar câmera</button>
+    <button id="flip">Trocar câmera</button>
+    <button id="clear">Limpar feedback</button>
+    <button data-t="mir" aria-pressed="false">Espelhar</button>
+    <button data-t="inv" aria-pressed="false">Inverter</button>
+    <button data-t="sol" aria-pressed="false">Solarizar</button>
+    <button data-t="kinv" aria-pressed="false">Inverter key</button>
+  </div>
+  <div class="grid" id="sl"></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s);
+const cv=$('#c'), msg=$('#msg'), ui=$('#ui');
+const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false});
+if(!gl){msg.textContent='Este navegador não suporta WebGL.';throw 0}
+
+// ---- parâmetros ----
+const defs=[
+ ['mix','Entrada da câmera',0,1,.01,.25],
+ ['key','Luma key (0 = off)',0,1,.01,0],
+ ['decay','Decaimento',.8,1,.001,.97],
+ ['zoom','Zoom do feedback',.95,1.05,.001,1.02],
+ ['rot','Rotação',-.1,.1,.001,.01],
+ ['hue','Matiz',-.3,.3,.005,.02],
+ ['split','Aberração RGB',0,1,.01,0],
+ ['wob','Wobble',0,1,.01,0],
+ ['post','Posterizar',0,1,.01,0],
+ ['scan','Scanlines',0,1,.01,0],
+ ['noise','Ruído',0,1,.01,0],
+];
+const P={mir:0,inv:0,sol:0,kinv:0};
+defs.forEach(([id,name,min,max,step,v])=>{
+  P[id]=v;
+  const w=document.createElement('div');
+  w.innerHTML=`<label for="s_${id}">${name}<span id="o_${id}">${v}</span></label><input id="s_${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;
+  $('#sl').appendChild(w);
+  const inp=w.querySelector('input'),out=w.querySelector('span');
+  inp.oninput=()=>{P[id]=+inp.value;out.textContent=(+inp.value).toFixed(step<.01?3:2)};
+});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{
+  const k=b.dataset.t;P[k]=P[k]?0:1;b.setAttribute('aria-pressed',!!P[k]);
+});
+cv.onclick=()=>ui.classList.toggle('off');
+
+// ---- shaders ----
+const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
+const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
+const FB=HEAD+`
+uniform sampler2D cam,prev;uniform vec2 cs;
+uniform float mixv,decay,zoom,rot,hue,key,kinv,mir;
+vec3 hs(vec3 c,float a){
+  float s=sin(a),co=cos(a);
+  mat3 t=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
+  mat3 ti=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
+  vec3 y=t*c;y.yz=mat2(co,-s,s,co)*y.yz;return ti*y;
+}
+void main(){
+  vec2 u=v-.5;float c=cos(rot),s=sin(rot);
+  u=mat2(c,-s,s,c)*u/zoom+.5;
+  vec3 f=texture2D(prev,u).rgb;
+  if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
+  f=clamp(hs(f,hue),0.,1.)*decay;
+  vec2 cu=(v-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;
+  vec3 k=texture2D(cam,cu).rgb;
+  float l=dot(k,vec3(.299,.587,.114));
+  float m=1.;
+  if(key>0.){m=smoothstep(key-.05,key+.05,l);if(kinv>.5)m=1.-m;}
+  gl_FragColor=vec4(mix(f,k,mixv*m),1.);
+}`;
+const DS=HEAD+`
+uniform sampler2D tex;uniform vec2 res;
+uniform float t,split,wob,scan,noise,post,inv,sol;
+float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+void main(){
+  vec2 u=v;
+  u.x+=sin(v.y*40.+t*4.)*wob*.02;
+  u.y+=sin(v.x*7.+t*1.3)*wob*.01;
+  float d=split*.03;
+  vec3 c=vec3(texture2D(tex,u+vec2(d,0.)).r,texture2D(tex,u).g,texture2D(tex,u-vec2(d,0.)).b);
+  if(sol>.5)c=mix(c,1.-c,step(.5,c));
+  if(inv>.5)c=1.-c;
+  if(post>0.){float n=mix(32.,3.,post);c=floor(c*n+.5)/n;}
+  c*=1.-scan*.6*(.5+.5*sin(v.y*res.y*3.14159));
+  c+=(h(v*res+t)-.5)*noise*.6;
+  gl_FragColor=vec4(c,1.);
+}`;
+function prog(fs){
+  const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
+    if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+  const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));
+  gl.linkProgram(p);p.u=n=>gl.getUniformLocation(p,n);return p;
+}
+const pf=prog(FB),pd=prog(DS);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+[pf,pd].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
+
+function tex(){
+  const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  return t;
+}
+const camTex=tex();
+let W=0,H=0,fbo=[];
+function resize(){
+  const r=Math.min(devicePixelRatio||1,1.5);
+  const w=Math.round(innerWidth*r),h=Math.round(innerHeight*r);
+  if(w===W&&h===H)return;W=cv.width=w;H=cv.height=h;
+  fbo.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
+  fbo=[0,1].map(()=>{
+    const t=tex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+    gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f};
+  });
+}
+addEventListener('resize',resize);resize();
+$('#clear').onclick=()=>fbo.forEach(o=>{gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clear(gl.COLOR_BUFFER_BIT)});
+
+// ---- fonte de vídeo: câmera, ou gerador se a câmera falhar ----
+const vid=document.createElement('video');vid.muted=true;vid.playsInline=true;
+const gen=document.createElement('canvas');gen.width=320;gen.height=240;
+const g2=gen.getContext('2d');
+let facing='environment',useCam=false;
+async function startCam(){
+  if(vid.srcObject)vid.srcObject.getTracks().forEach(t=>t.stop());
+  try{
+    const s=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}});
+    vid.srcObject=s;await vid.play();useCam=true;msg.textContent='';
+    const front=s.getVideoTracks()[0].getSettings().facingMode==='user'||facing==='user';
+    P.mir=front?1:0;document.querySelector('[data-t=mir]').setAttribute('aria-pressed',!!P.mir);
+  }catch(e){
+    useCam=false;
+    msg.textContent='Sem acesso à câmera ('+(e.name||'erro')+'). Usando um gerador de teste. Toque em “Ativar câmera” e permita o acesso. Se continuar bloqueado, abra esta página em uma aba própria do Chrome (HTTPS).';
+  }
+}
+$('#cam').onclick=()=>startCam();
+$('#flip').onclick=()=>{facing=facing==='user'?'environment':'user';startCam()};
+
+function drawGen(t){
+  g2.fillStyle='rgba(0,0,0,.25)';g2.fillRect(0,0,320,240);
+  g2.fillStyle=`hsl(${t*60%360},90%,60%)`;
+  g2.beginPath();g2.arc(160+Math.sin(t*1.3)*100,120+Math.cos(t*.9)*70,26,0,7);g2.fill();
+  g2.fillStyle='#fff';g2.fillRect((t*70)%360-20,0,10,240);
+}
+
+// ---- loop ----
+let cur=0;
+function frame(ms){
+  const t=ms/1000;resize();
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
+  let vw=320,vh=240;
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+  if(useCam&&vid.readyState>=2){vw=vid.videoWidth;vh=vid.videoHeight;
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,vid);}
+  else if(!useCam){drawGen(t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,gen);}
+  const ca=W/H,va=vw/vh;
+  const cs=ca>va?[1,va/ca]:[ca/va,1];
+
+  const src=fbo[cur],dst=fbo[1-cur];
+  gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);
+  gl.useProgram(pf);
+  gl.uniform1i(pf.u('cam'),0);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(pf.u('prev'),1);
+  gl.uniform2f(pf.u('cs'),cs[0],cs[1]);
+  gl.uniform1f(pf.u('mixv'),P.mix);gl.uniform1f(pf.u('decay'),P.decay);
+  gl.uniform1f(pf.u('zoom'),P.zoom);gl.uniform1f(pf.u('rot'),P.rot);
+  gl.uniform1f(pf.u('hue'),P.hue);gl.uniform1f(pf.u('key'),P.key);
+  gl.uniform1f(pf.u('kinv'),P.kinv);gl.uniform1f(pf.u('mir'),P.mir);
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
+  gl.useProgram(pd);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,dst.t);gl.uniform1i(pd.u('tex'),1);
+  gl.uniform2f(pd.u('res'),W,H);gl.uniform1f(pd.u('t'),t%100);
+  ['split','wob','scan','noise','post','inv','sol'].forEach(k=>gl.uniform1f(pd.u(k),P[k]));
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  cur=1-cur;requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
