@@ -346,7 +346,12 @@ function recMR(){
 
 // ---- gravação MP4 com framerate constante (WebCodecs) ----
 const FPS=30;
-let enc=null,mux=null,tgt=null,rec0=0,nWrit=0,cfrTmr=null;
+let enc=null,mux=null,tgt=null,rec0=0,nWrit=0,cfrTmr=null,nChunks=0,gotCfg=false,swPref=false,cfrBad=false;
+function cfrFail(m){
+  try{enc&&enc.close()}catch(e){}
+  if(!swPref){swPref=true;msg.textContent='MP4 falhou ('+m+'). Grave de novo: vou usar o encoder por software.'}
+  else{cfrBad=true;msg.textContent='MP4 falhou ('+m+'). A próxima gravação será em WebM.'}
+}
 function recDone(){clearInterval(cfrTmr);recBtn.setAttribute('aria-pressed',false);recBtn.textContent='Gravar'}
 function saveBlob(b,ext){
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mixer-'+Date.now()+ext;
@@ -356,42 +361,49 @@ async function startCFR(){
   const w=W&~1,h=H&~1;
   let cfg=null;
   for(const codec of ['avc1.640033','avc1.640028','avc1.4d0028']){
-    const c={codec,width:w,height:h,bitrate:8e6,framerate:FPS};
+    const c={codec,width:w,height:h,bitrate:8e6,framerate:FPS,hardwareAcceleration:swPref?'prefer-software':'no-preference'};
     const s=await VideoEncoder.isConfigSupported(c);
     if(s.supported){cfg=c;break}
   }
   if(!cfg)throw new Error('H.264 não suportado');
   tgt=new Mp4Muxer.ArrayBufferTarget();
   mux=new Mp4Muxer.Muxer({target:tgt,video:{codec:'avc',width:w,height:h},fastStart:'in-memory'});
-  enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>{cfr=false;recDone();msg.textContent='Erro no encoder: '+e.message}});
+  enc=new VideoEncoder({output:(c,m)=>{nChunks++;if(m&&m.decoderConfig)gotCfg=true;mux.addVideoChunk(c,m)},error:e=>{cfr=false;recDone();cfrFail(e.message)}});
   enc.configure(cfg);
-  rec0=performance.now();nWrit=0;cfr=true;
+  rec0=performance.now();nWrit=0;nChunks=0;gotCfg=false;cfr=true;
 }
 function capture(){
   if(!cfr||!enc||enc.state!=='configured')return;
   const n=Math.floor((performance.now()-rec0)*FPS/1000);
   let k=0;
   while(nWrit<=n&&k<5&&enc.encodeQueueSize<40){
-    const f=new VideoFrame(cv,{timestamp:Math.round(nWrit*1e6/FPS)});
-    enc.encode(f,{keyFrame:nWrit%FPS===0});f.close();nWrit++;k++;
+    try{
+      const f=new VideoFrame(cv,{timestamp:Math.round(nWrit*1e6/FPS)});
+      enc.encode(f,{keyFrame:nWrit%FPS===0});f.close();
+    }catch(e){cfr=false;recDone();cfrFail(e.message);return}
+    nWrit++;k++;
   }
 }
 recBtn.onclick=async()=>{
   if(cfr){
     cfr=false;recDone();
-    try{await enc.flush();mux.finalize();saveBlob(new Blob([tgt.buffer],{type:'video/mp4'}),'.mp4');msg.textContent='MP4 salvo em Downloads ('+FPS+' fps constante).'}
-    catch(e){msg.textContent='Falha ao finalizar o MP4: '+e.message}
+    try{
+      await enc.flush();
+      if(!nChunks||!gotCfg)throw new Error(nChunks+' blocos, configuração '+(gotCfg?'ok':'ausente'));
+      mux.finalize();saveBlob(new Blob([tgt.buffer],{type:'video/mp4'}),'.mp4');
+      msg.textContent='MP4 salvo em Downloads ('+FPS+' fps constante).';
+    }catch(e){cfrFail(e.message)}
     setTimeout(()=>msg.textContent='',3500);return;
   }
   if(mr&&mr.state==='recording'){recMR();return}
-  if(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer){
+  if(window.VideoEncoder&&window.VideoFrame&&window.Mp4Muxer&&!cfrBad){
     try{
       await startCFR();
       recBtn.setAttribute('aria-pressed',true);
       const tick=()=>{const s=Math.floor((performance.now()-rec0)/1000);recBtn.textContent='Parar '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
       tick();cfrTmr=setInterval(tick,500);return;
     }catch(e){msg.textContent='MP4 constante indisponível ('+e.message+'). Gravando em WebM.'}
-  }else msg.textContent='Este navegador não tem WebCodecs. Gravando com MediaRecorder (framerate variável).';
+  }else if(!cfrBad)msg.textContent='Este navegador não tem WebCodecs. Gravando com MediaRecorder (framerate variável).';
   recMR();
 };
 
