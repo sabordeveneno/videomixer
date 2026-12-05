@@ -36,6 +36,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
 .lfo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .lfo select{width:100%}
 label span{cursor:text;border-bottom:1px dashed var(--mut)}
+.sel{display:flex;align-items:center;gap:6px;color:var(--mut)}
 .num{width:6.5em;font:inherit;color:var(--fg);background:#1d1d23;border:1px solid var(--acc);border-radius:4px;padding:2px 4px;text-align:right}
 details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
 summary{cursor:pointer;color:var(--mut)}
@@ -86,8 +87,10 @@ summary{cursor:pointer;color:var(--mut)}
         </details>
       </section>
       <section data-pane="fonte">
-        <div class="row"><select id="bosc" aria-label="Forma do oscilador"></select><select id="bwipe" aria-label="Transição entre câmera e fonte B"></select></div>
-        <div class="row"><button id="bsrc"></button><button id="bmedia">Carregar vídeo ou imagem</button><input type="file" id="mfile" accept="video/*,image/*" hidden></div>
+        <div class="row"><label class="sel">Entrada A <select id="sA"></select></label><label class="sel">Entrada B <select id="sB"></select></label></div>
+        <div class="row"><label class="sel">Osc 1 <select id="bosc"></select></label><label class="sel">Osc 2 <select id="bosc2"></select></label></div>
+        <div class="row"><button id="bmedia1">Carregar mídia 1</button><button id="bmedia2">Carregar mídia 2</button><input type="file" id="mfile1" accept="video/*,image/*" hidden><input type="file" id="mfile2" accept="video/*,image/*" hidden></div>
+        <div class="row"><label class="sel">Transição <select id="bwipe"></select></label></div>
         <div class="row"><button data-t="chroma" aria-pressed="false">Chroma key</button><button id="pick">Pegar cor</button><button data-t="kinv" aria-pressed="false">Inverter luma key</button></div>
         <div class="row"><button data-t="r43" aria-pressed="true">Proporção nativa</button><button data-t="mir" aria-pressed="false">Espelhar</button></div>
         <div class="grid" id="g_fonte"></div>
@@ -141,9 +144,15 @@ if(!gl){msg.textContent='Este navegador não suporta WebGL.';throw 0}
 const defs=[
  ['#','Fonte e mistura'],
  ['amt','Entrada na mistura',0,1,.01,.25],
- ['oscmix','Câmera → oscilador',0,1,.01,0],
- ['oscfreq','Frequência do oscilador',1,12,.1,4],
- ['oscspd','Velocidade do oscilador',-4,4,.05,1],
+ ['oscmix','Mistura A → B',0,1,.01,0],
+ ['oscfreq','Osc 1: frequência',1,12,.1,4],
+ ['oscspd','Osc 1: velocidade',-4,4,.05,1],
+ ['oscrot','Osc 1: ângulo',-3.1416,3.1416,.01,0],
+ ['oscspin','Osc 1: giro (rad/s)',-3,3,.01,0],
+ ['oscfreq2','Osc 2: frequência',1,12,.1,4],
+ ['oscspd2','Osc 2: velocidade',-4,4,.05,1],
+ ['oscrot2','Osc 2: ângulo',-3.1416,3.1416,.01,0],
+ ['oscspin2','Osc 2: giro (rad/s)',-3,3,.01,0],
  ['key','Luma key (0 = off)',0,1,.01,0],
  ['edge','Bordas (Sobel)',0,1,.01,0],
  ['ctol','Tolerância do chroma',0,.5,.005,.15],
@@ -208,7 +217,7 @@ const defs=[
  ['rdisp','Rutt-Etra: relevo',0,1,.01,.5],
  ['rdens','Rutt-Etra: linhas',20,90,1,60],
 ];
-const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:0,crton:0,pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,bsrc:0};
+const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:0,crton:0,pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2};
 const SL={};
 const fmt=(v,s)=>(+v).toFixed(s>=1?0:Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9))));
 const HMAP={'Fonte e mistura':'fonte','Feedback':'feedback','Displacement':'disp','Loop analógico':'loop','Mixer':'mixer','Sinal NTSC':'sinal','CRT':'crt','Áudio':'audio','Saída':'saida'};
@@ -282,13 +291,15 @@ $('#rngbox').addEventListener('toggle',()=>{
 $('#rngreset').onclick=()=>{for(const id of Object.keys(ORIG))applyRange(id,ORIG[id].min,ORIG[id].max,false);RNG={};persistRanges()};
 P.lfo=[0,1,2].map(i=>({t:['zoom','hue','rot'][i],s:0,r:.2,d:0}));
 P.aud=[0,1,2].map(i=>({t:['fxmos','zoom','hue'][i],b:['low','mid','high'][i],d:0}));
-const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;delete DEF.bsrc;P.r43=1;let lastW=320,lastH=240,cfr=false;
+const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;P.r43=1;let lastW=320,lastH=240,cfr=false;
 const KEYS=Object.keys(DEF);
-const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono','Estrela','Xadrez','Espiral','Plasma'];
-const WIPE=['Fade','Cortina H','Cortina V','Radial','Quadrado','Losango','Triângulo','Estrela','Hexágono','Diagonal','Persiana H','Persiana V','Relógio','Porta H','Porta V'];
-OSC.forEach((n,i)=>$('#bosc').add(new Option(n,i)));
+const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono','Estrela','Xadrez','Espiral','Plasma','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Losango','Cruz','Coração','Pontos','Zigue-zague'];
+const WIPE=['Fade','Cortina H','Cortina V','Radial','Quadrado','Losango','Triângulo','Estrela','Hexágono','Diagonal','Persiana H','Persiana V','Relógio','Porta H','Porta V','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Cruz','Espiral','Zigue-zague','Pontos','Persiana diagonal','Grade de quadrados'];
+const SRCN=['Câmera','Oscilador 1','Oscilador 2','Mídia 1','Mídia 2'];
+OSC.forEach((n,i)=>{$('#bosc').add(new Option(n,i));$('#bosc2').add(new Option(n,i))});
 WIPE.forEach((n,i)=>$('#bwipe').add(new Option(n,i)));
-function labels(){$('#bosc').value=P.osc;$('#bwipe').value=P.wmode;$('#bsrc').textContent='Fonte B: '+(P.bsrc?'Mídia':'Oscilador');$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm];$('#bpip').textContent='PiP: '+['Oscilador','Câmera','Feedback'][P.pipsrc];$('#bmir').textContent='Espelho: '+['Off','Esq→Dir','Dir→Esq','Cima→Baixo','Baixo→Cima','Quadrantes'][P.fxmir]}
+SRCN.forEach((n,i)=>{$('#sA').add(new Option(n,i));$('#sB').add(new Option(n,i))});
+function labels(){$('#bosc').value=P.osc;$('#bosc2').value=P.osc2;$('#bwipe').value=P.wmode;$('#sA').value=P.srcA;$('#sB').value=P.srcB;$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm];$('#bpip').textContent='PiP: '+['Entrada B','Entrada A','Feedback'][P.pipsrc];$('#bmir').textContent='Espelho: '+['Off','Esq→Dir','Dir→Esq','Cima→Baixo','Baixo→Cima','Quadrantes'][P.fxmir]}
 function sync(){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!P[b.dataset.t]));labels()}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;P[k]=P[k]?0:1;sync();if(k==='r43')startCam()});
 const SHAPES=['Seno','Triângulo','Serra','Quadrada','Aleatório'];
@@ -368,7 +379,9 @@ $('#bsat').onclick=()=>{P.satm=(P.satm+1)%3;labels()};
 $('#bpip').onclick=()=>{P.pipsrc=(P.pipsrc+1)%3;labels()};
 $('#bmir').onclick=()=>{P.fxmir=(P.fxmir+1)%6;labels()};
 $('#bwipe').onchange=()=>{P.wmode=+$('#bwipe').value;labels()};
-$('#bsrc').onclick=()=>{P.bsrc=P.bsrc?0:1;labels();if(P.bsrc&&!mediaReady)$('#mfile').click()};
+$('#bosc2').onchange=()=>{P.osc2=+$('#bosc2').value;labels()};
+$('#sA').onchange=()=>{P.srcA=+$('#sA').value;if(P.srcA>=3&&!media[P.srcA-3].ready)$('#mfile'+(P.srcA-2)).click()};
+$('#sB').onchange=()=>{P.srcB=+$('#sB').value;if(P.srcB>=3&&!media[P.srcB-3].ready)$('#mfile'+(P.srcB-2)).click()};
 sync();
 
 // ---- presets ----
@@ -408,6 +421,8 @@ function apply(o){
   KEYS.forEach(k=>{P[k]=full[k];if(SL[k]){SL[k].inp.value=full[k];SL[k].out.textContent=fmt(full[k],SL[k].step)}});
   P.lfo=[0,1,2].map(i=>Object.assign({},DEF.lfo[i],full.lfo[i]||{d:0}));
   P.aud=[0,1,2].map(i=>Object.assign({},DEF.aud[i],full.aud[i]||{d:0}));
+  if(P.srcA>=3&&!media[P.srcA-3].ready)P.srcA=0;
+  if(P.srcB>=3&&!media[P.srcB-3].ready)P.srcB=1;
   sync();setSwatch();syncLfo();syncAud();
 }
 $('#pload').onclick=()=>{
@@ -466,8 +481,8 @@ $('#pfile').onchange=async e=>{
 const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FB=HEAD+`
-uniform sampler2D cam,prev,media;uniform vec2 cs,ts,fpx,ms;uniform vec3 ckey;
-uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself,dgrad,dflow,dfreq,dif,difr,lgain,lcon,loff,satm,wsoft,swap,pip,pipsrc,pipx,pipy,pipsz,bsrc;
+uniform sampler2D cam,prev,media,media2;uniform vec2 cs,ts,fpx,ms,ms2;uniform vec3 ckey;
+uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself,dgrad,dflow,dfreq,dif,difr,lgain,lcon,loff,satm,wsoft,swap,pip,pipsrc,pipx,pipy,pipsz,srcA,srcB,osc2,oscfreq2,oscspd2,oscrot,oscspin,oscrot2,oscspin2;
 const mat3 YIQ=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
 const mat3 RGB=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
 vec3 hs(vec3 c,float a){float s=sin(a),co=cos(a);vec3 y=YIQ*c;y.yz=mat2(co,-s,s,co)*y.yz;return RGB*y;}
@@ -478,30 +493,66 @@ vec2 fold(vec2 p){
 }
 float poly(vec2 d,float n){float an=atan(d.y,d.x),s=6.28318/n;return length(d)*cos(floor(.5+an/s)*s-an);}
 float star(vec2 d){return length(d)/(.45+.55*abs(cos(2.5*atan(d.y,d.x))));}
-vec3 oscf(vec2 p){
-  vec2 d=(p-.5)*vec2(ar,1.);float ph=t*oscspd,r=length(d),an=atan(d.y,d.x),a,x=0.;
-  if(osc>7.5&&osc<8.5)a=sin(p.x*ar*oscfreq*3.14159-ph)*sin(p.y*oscfreq*3.14159+ph);
-  else if(osc>9.5)a=.25*(sin(p.x*oscfreq*3.+ph)+sin(p.y*oscfreq*3.-ph*.7)+sin((p.x+p.y)*oscfreq*2.+ph*.5)+sin(r*oscfreq*4.-ph));
+float sdStar(vec2 p,float r,float n,float m){
+  float an=3.141593/n,en=3.141593/m;
+  vec2 acs=vec2(cos(an),sin(an)),ecs=vec2(cos(en),sin(en));
+  float bn=mod(atan(p.x,p.y),2.*an)-an;
+  p=length(p)*vec2(cos(bn),abs(sin(bn)));
+  p-=r*acs;
+  p+=ecs*clamp(-dot(p,ecs),0.,r*acs.y/ecs.y);
+  return length(p)*sign(p.x);
+}
+float sdHeart(vec2 p){
+  p.x=abs(p.x);
+  if(p.y+p.x>1.)return sqrt(dot(p-vec2(.25,.75),p-vec2(.25,.75)))-sqrt(2.)/4.;
+  vec2 b=p-.5*max(p.x+p.y,0.);
+  return sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)),dot(b,b)))*sign(p.x-p.y);
+}
+float starRho(float an,float n,float k){
+  float s=6.28318/n,f=abs(mod(an,s)-.5*s);
+  float nx=k*sin(.5*s),ny=1.-k*cos(.5*s);
+  return nx/(nx*cos(f)+ny*sin(f));
+}
+vec3 oscg(vec2 p0,float sh,float fq,float spd,float rt,float spn){
+  vec2 d=(p0-.5)*vec2(ar,1.);
+  float ang=rt+t*spn,ca=cos(ang),sa=sin(ang);
+  d=mat2(ca,-sa,sa,ca)*d;
+  vec2 p=d/vec2(ar,1.)+.5;
+  float ph=t*spd,r=length(d),an=atan(d.y,d.x),a,x=0.;
+  if(sh>7.5&&sh<8.5)a=sin(p.x*ar*fq*3.14159-ph)*sin(p.y*fq*3.14159+ph);
+  else if(sh>9.5&&sh<10.5)a=.25*(sin(p.x*fq*3.+ph)+sin(p.y*fq*3.-ph*.7)+sin((p.x+p.y)*fq*2.+ph*.5)+sin(r*fq*4.-ph));
+  else if(sh>17.5&&sh<18.5)a=.5*(cos(p.x*ar*fq*6.28318-ph)+cos(p.y*fq*6.28318-ph));
   else{
-    if(osc<.5)x=p.x;
-    else if(osc<1.5)x=p.y+.08*sin(p.x*9.+ph);
-    else if(osc<2.5)x=r*1.4;
-    else if(osc<3.5)x=an/6.28318*2.;
-    else if(osc<4.5)x=poly(d,3.)*1.6;
-    else if(osc<5.5)x=poly(d,4.)*1.6;
-    else if(osc<6.5)x=poly(d,6.)*1.6;
-    else if(osc<7.5)x=star(d)*1.4;
-    else x=r*1.4+an/6.28318*(2./oscfreq);
-    a=sin(x*oscfreq*6.28318-ph);
+    if(sh<.5)x=p.x;
+    else if(sh<1.5)x=p.y+.08*sin(p.x*9.+ph);
+    else if(sh<2.5)x=r*1.4;
+    else if(sh<3.5)x=an/6.28318*2.;
+    else if(sh<4.5)x=poly(d,3.)*1.6;
+    else if(sh<5.5)x=poly(d,4.)*1.6;
+    else if(sh<6.5)x=poly(d,6.)*1.6;
+    else if(sh<7.5)x=star(d)*1.4;
+    else if(sh<9.5)x=r*1.4+an/6.28318*(2./fq);
+    else if(sh<11.5)x=sdStar(d,.3,5.,3.)*1.6;
+    else if(sh<12.5)x=sdStar(d,.3,6.,3.)*1.6;
+    else if(sh<13.5)x=poly(d,5.)*1.6;
+    else if(sh<14.5)x=poly(d,8.)*1.6;
+    else if(sh<15.5)x=(abs(d.x)+abs(d.y))*1.6;
+    else if(sh<16.5)x=min(abs(d.x),abs(d.y))*3.;
+    else if(sh<17.5)x=sdHeart(d*2.4+vec2(0.,.5))*.8;
+    else x=p.x+.08*(abs(fract(p.y*6.)-.5)*4.-1.);
+    a=sin(x*fq*6.28318-ph);
   }
   return (.5+.5*cos(6.28318*(a*.25+vec3(0.,.33,.67)+t*.03)))*smoothstep(-.3,.3,a);
 }
-vec3 srcB(vec2 p){
-  if(bsrc>.5)return texture2D(media,(p-.5)*ms+.5).rgb;
-  return oscf(p);
+vec3 getSrc(float id,vec2 q){
+  if(id<.5){vec2 cu=(q-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;return texture2D(cam,cu).rgb;}
+  if(id<1.5)return oscg(q,osc,oscfreq,oscspd,oscrot,oscspin);
+  if(id<2.5)return oscg(q,osc2,oscfreq2,oscspd2,oscrot2,oscspin2);
+  if(id<3.5)return texture2D(media,(q-.5)*ms+.5).rgb;
+  return texture2D(media2,(q-.5)*ms2+.5).rgb;
 }
 float wpos(vec2 q,vec2 d){
-  float hd=.5*length(vec2(ar,1.));
+  float hd=.5*length(vec2(ar,1.)),an=atan(d.y,d.x);
   if(wmode<1.5)return q.x;
   if(wmode<2.5)return q.y;
   if(wmode<3.5)return length(d)/hd;
@@ -513,27 +564,37 @@ float wpos(vec2 q,vec2 d){
   if(wmode<9.5)return (q.x+q.y)*.5;
   if(wmode<10.5)return fract(q.y*8.);
   if(wmode<11.5)return fract(q.x*8.);
-  if(wmode<12.5)return atan(d.y,d.x)/6.28318+.5;
+  if(wmode<12.5)return an/6.28318+.5;
   if(wmode<13.5)return abs(q.x-.5)*2.;
-  return abs(q.y-.5)*2.;
+  if(wmode<14.5)return abs(q.y-.5)*2.;
+  if(wmode<15.5)return length(d)*.382/(starRho(an,5.,.382)*hd);
+  if(wmode<16.5)return length(d)*.577/(starRho(an,6.,.577)*hd);
+  if(wmode<17.5)return poly(d,5.)/hd;
+  if(wmode<18.5)return poly(d,8.)/hd;
+  if(wmode<19.5)return min(abs(d.x)/ar,abs(d.y))*2.;
+  if(wmode<20.5)return fract(an/6.28318+length(d)/hd*2.);
+  if(wmode<21.5)return .1+.8*q.x+.1*(abs(fract(q.y*6.)-.5)*4.-1.);
+  if(wmode<22.5)return length(fract(vec2(q.x*ar,q.y)*6.)-.5)/.7071;
+  if(wmode<23.5)return fract((q.x+q.y)*6.);
+  vec2 g=fract(vec2(q.x*ar,q.y)*8.)-.5;
+  return max(abs(g.x),abs(g.y))*2.;
 }
 float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
-float lm(vec2 p){return luma(texture2D(cam,p).rgb);}
+float lm(vec2 p){return luma(getSrc(srcA,p));}
 vec2 dv(vec3 c){float l=luma(c),a=l*12.566;return l*vec2(cos(a),sin(a));}
 void main(){
   vec2 q=fold(v);
   vec2 d=(q-.5)*vec2(ar,1.);float c=cos(rot),s=sin(rot);
   vec2 u0=(mat2(c,-s,s,c)*d)/zoom/vec2(ar,1.)+.5+vec2(ox,oy);
-  vec2 cu=(q-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;
-  vec3 k=texture2D(cam,cu).rgb;
-  vec3 o=srcB(q);
+  vec3 k=getSrc(srcA,q);
+  vec3 o=getSrc(srcB,q);
   if(chroma>.5){float dd=length((YIQ*k).yz-(YIQ*ckey).yz);k=mix(o,k,smoothstep(ctol,ctol+.08,dd));}
   vec2 grad=vec2(0.);
   if(edge>0.||dgrad>0.){
-    vec2 e=ts*1.5;
-    float p0=lm(cu+e*vec2(-1.,-1.)),p1=lm(cu+e*vec2(0.,-1.)),p2=lm(cu+e*vec2(1.,-1.));
-    float p3=lm(cu+e*vec2(-1.,0.)),p5=lm(cu+e*vec2(1.,0.));
-    float p6=lm(cu+e*vec2(-1.,1.)),p7=lm(cu+e*vec2(0.,1.)),p8=lm(cu+e*vec2(1.,1.));
+    vec2 e=fpx*1.5;
+    float p0=lm(q+e*vec2(-1.,-1.)),p1=lm(q+e*vec2(0.,-1.)),p2=lm(q+e*vec2(1.,-1.));
+    float p3=lm(q+e*vec2(-1.,0.)),p5=lm(q+e*vec2(1.,0.));
+    float p6=lm(q+e*vec2(-1.,1.)),p7=lm(q+e*vec2(0.,1.)),p8=lm(q+e*vec2(1.,1.));
     float gx=(p2+2.*p5+p8)-(p0+2.*p3+p6),gy=(p6+2.*p7+p8)-(p0+2.*p1+p2);
     grad=vec2(gx,gy);
     if(edge>0.)k=mix(k,vec3(clamp(length(grad)*3.,0.,1.)),edge);
@@ -547,12 +608,11 @@ void main(){
   vec3 sc=mix(k,o,m);
   vec2 u=u0+dv(sc)*disp*.05+grad*dgrad*.02;
   u+=vec2(sin(q.y*dfreq*6.28318+t*.7),cos(q.x*dfreq*6.28318+t*.5))*dflow*.01;
-
   if(dself>0.)u+=dv(texture2D(prev,u0).rgb)*dself*.05;
   vec3 f=texture2D(prev,u).rgb;
   if(dif>0.){
-    vec2 o=fpx*difr;
-    vec3 b=(texture2D(prev,u+vec2(o.x,0.)).rgb+texture2D(prev,u-vec2(o.x,0.)).rgb+texture2D(prev,u+vec2(0.,o.y)).rgb+texture2D(prev,u-vec2(0.,o.y)).rgb)*.25;
+    vec2 of=fpx*difr;
+    vec3 b=(texture2D(prev,u+vec2(of.x,0.)).rgb+texture2D(prev,u-vec2(of.x,0.)).rgb+texture2D(prev,u+vec2(0.,of.y)).rgb+texture2D(prev,u-vec2(0.,of.y)).rgb)*.25;
     f+=(f-b)*dif*4.;
   }
   if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
@@ -566,9 +626,7 @@ void main(){
     vec2 pd=(q-vec2(pipx,pipy))/pipsz;
     if(abs(pd.x)<.5&&abs(pd.y)<.5){
       vec2 iu=pd+.5;vec3 ic;
-      if(pipsrc<.5)ic=srcB(iu);
-      else if(pipsrc<1.5){vec2 cc=(iu-.5)*cs+.5;if(mir>.5)cc.x=1.-cc.x;ic=texture2D(cam,cc).rgb;}
-      else ic=texture2D(prev,iu).rgb;
+      if(pipsrc<.5)ic=getSrc(srcB,iu);else if(pipsrc<1.5)ic=getSrc(srcA,iu);else ic=texture2D(prev,iu).rgb;
       if(abs(pd.x)>.47||abs(pd.y)>.47)ic=vec3(1.);
       outc=ic;
     }
@@ -927,37 +985,44 @@ recBtn.onclick=async()=>{
   recMR();
 };
 
-// ---- vídeo ou imagem do celular como fonte B ----
-const mediaTex=tex();
-gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
-let mediaEl=null,mediaW=1,mediaH=1,mediaIsVideo=false,mediaUrl=null,mediaReady=false;
-$('#bmedia').onclick=()=>$('#mfile').click();
-$('#mfile').onchange=e=>{
-  const f=e.target.files[0];e.target.value='';
-  if(!f)return;
-  if(mediaEl&&mediaIsVideo){mediaEl.pause();mediaEl.removeAttribute('src');mediaEl.load()}
-  if(mediaUrl)URL.revokeObjectURL(mediaUrl);
-  mediaUrl=URL.createObjectURL(f);mediaReady=false;
-  const ok=()=>{mediaReady=true;P.bsrc=1;labels();msg.textContent='Fonte B: '+f.name.slice(0,40);setTimeout(()=>msg.textContent='',3000)};
+// ---- vídeo ou imagem do celular (duas entradas de mídia) ----
+const media=[0,1].map(()=>{
+  const t=tex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+  return{tex:t,el:null,video:false,url:null,w:1,h:1,ready:false};
+});
+function loadMedia(i,f){
+  const m=media[i];
+  if(m.el&&m.video){m.el.pause();m.el.removeAttribute('src');m.el.load()}
+  if(m.url)URL.revokeObjectURL(m.url);
+  m.url=URL.createObjectURL(f);m.ready=false;
+  const ok=()=>{
+    m.ready=true;
+    if(P.srcA!==3+i&&P.srcB!==3+i)P.srcB=3+i;
+    labels();msg.textContent='Mídia '+(i+1)+': '+f.name.slice(0,40);setTimeout(()=>msg.textContent='',3000);
+  };
   const bad=()=>{msg.textContent='Não consegui abrir este arquivo.';setTimeout(()=>msg.textContent='',3500)};
   if(f.type.startsWith('video/')){
     const v2=document.createElement('video');v2.muted=true;v2.loop=true;v2.playsInline=true;
-    v2.onloadeddata=()=>{mediaEl=v2;mediaIsVideo=true;mediaW=v2.videoWidth||1;mediaH=v2.videoHeight||1;v2.play().catch(()=>{});ok()};
-    v2.onerror=bad;v2.src=mediaUrl;
+    v2.onloadeddata=()=>{m.el=v2;m.video=true;m.w=v2.videoWidth||1;m.h=v2.videoHeight||1;v2.play().catch(()=>{});ok()};
+    v2.onerror=bad;v2.src=m.url;
   }else{
     const im=new Image();
     im.onload=()=>{
       const k=Math.min(1,2048/Math.max(im.width,im.height));
       const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,mediaTex);
+      gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,m.tex);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);
-      mediaEl=null;mediaIsVideo=false;mediaW=c.width;mediaH=c.height;ok();
+      m.el=null;m.video=false;m.w=c.width;m.h=c.height;ok();
     };
-    im.onerror=bad;im.src=mediaUrl;
+    im.onerror=bad;im.src=m.url;
   }
-};
+}
+[1,2].forEach(n=>{
+  $('#bmedia'+n).onclick=()=>$('#mfile'+n).click();
+  $('#mfile'+n).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadMedia(n-1,f)};
+});
 
 // ---- loop ----
 let tPrev=0;
@@ -988,7 +1053,7 @@ function modulate(dt){
   E.kal=Math.round(E.kal);
   return E;
 }
-const FBK=['bsrc','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','disp','dself','dgrad','dflow','dfreq','dif','difr','lgain','lcon','loff','satm','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const FBK=['srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','disp','dself','dgrad','dflow','dfreq','dif','difr','lgain','lcon','loff','satm','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['bloom','bsize','split','wob','scan','noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['fxmos','fxmulti','fxpaint','fxtrail','fxneg','fxmono','fxmir','fxlens','fxblur','fxsepia'];
 const SGK=['comp','sigy','sn'],CHK=['sigc','cdel'];
@@ -1014,7 +1079,12 @@ function frame(ms){
   const ca=W/H,va=vw/vh;
   lastCs=ca>va?[1,va/ca]:[ca/va,1];
 
-  if(mediaIsVideo&&mediaEl&&mediaEl.readyState>=2&&(P.bsrc||P.pip)){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,mediaTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,mediaEl)}
+  media.forEach((m,i)=>{
+    if(m.video&&m.el&&m.el.readyState>=2&&(P.srcA===3+i||P.srcB===3+i)){
+      gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,m.tex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,m.el);
+    }
+  });
   const hold=E.fxstill||(E.fxstrobe>1&&frameN%Math.round(E.fxstrobe)!==0);
   if(!hold||!mixOut){
     const dst=T.A[mi];
@@ -1024,8 +1094,10 @@ function frame(ms){
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,out);gl.uniform1i(L(pf,'prev'),1);
     U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ts',1/lastW,1/lastH);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
     U(pf,'t',t%1000);U(pf,'ar',ca);
-    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,mediaTex);gl.uniform1i(L(pf,'media'),3);
-    {const mA=mediaW/mediaH;U(pf,'ms',ca>mA?1:ca/mA,ca>mA?mA/ca:1)}
+    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,media[0].tex);gl.uniform1i(L(pf,'media'),3);
+    gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,media[1].tex);gl.uniform1i(L(pf,'media2'),4);
+    {const a0=media[0].w/media[0].h,a1=media[1].w/media[1].h;
+     U(pf,'ms',ca>a0?1:ca/a0,ca>a0?a0/ca:1);U(pf,'ms2',ca>a1?1:ca/a1,ca>a1?a1/ca:1)}
     FBK.forEach(k=>U(pf,k,E[k]));
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     mixOut=dst.t;mi=1-mi;
