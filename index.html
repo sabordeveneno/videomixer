@@ -57,7 +57,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
       <button role="tab" data-tab="fonte">Fonte</button>
       <button role="tab" data-tab="feedback">Feedback</button>
       <button role="tab" data-tab="disp">Displacement</button>
-      <button role="tab" data-tab="rd">Reação-difusão</button>
+      <button role="tab" data-tab="loop">Loop analógico</button>
       <button role="tab" data-tab="saida">Saída</button>
       <button role="tab" data-tab="lfo">LFOs</button>
     </div>
@@ -74,10 +74,10 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
       </section>
       <section data-pane="feedback"><div class="grid" id="g_feedback"></div></section>
       <section data-pane="disp"><div class="grid" id="g_disp"></div></section>
-      <section data-pane="rd">
-        <p class="hint" id="rdinfo"></p>
-        <p class="hint">Suba “Linhas RD na imagem” ou “Displacement por RD” para ligar a simulação. Use “Limpar” para reiniciar o padrão.</p>
-        <div class="grid" id="g_rd"></div>
+      <section data-pane="loop">
+        <p class="hint">Estágios do loop de feedback, como num proc amp analógico: ganho, contraste e offset, um diferenciador (gera linhas finas que se propagam) e o modo de saturação do sinal (clip, dobra ou envolve).</p>
+        <div class="row"><button id="bsat"></button></div>
+        <div class="grid" id="g_loop"></div>
       </section>
       <section data-pane="saida">
         <div class="row"><button data-t="re" aria-pressed="false">Rutt-Etra</button><button data-t="inv" aria-pressed="false">Inverter</button><button data-t="sol" aria-pressed="false">Solarizar</button></div>
@@ -113,18 +113,17 @@ const defs=[
  ['oy','Deslocamento Y',-.02,.02,.0005,0],
  ['kal','Caleidoscópio (segmentos)',0,12,1,0],
  ['#','Displacement'],
- ['disp','Displacement pela fonte',0,1,.01,0],
- ['dself','Displacement pelo feedback',0,1,.01,0],
- ['dgrad','Displacement pelas bordas',0,1,.01,0],
- ['dflow','Fluxo ondulado',0,1,.01,0],
+ ['disp','Displacement pela fonte',0,8,.02,0],
+ ['dself','Displacement pelo feedback',0,8,.02,0],
+ ['dgrad','Displacement pelas bordas',0,8,.02,0],
+ ['dflow','Fluxo ondulado',0,8,.02,0],
  ['dfreq','Frequência do fluxo',1,20,.5,6],
- ['#','Reação-difusão'],
- ['rdmix','Linhas RD na imagem',0,1,.01,0],
- ['rdd','Displacement por RD',0,1,.01,0],
- ['rdin','Injeção pela imagem',0,1,.01,.8],
- ['rdf','Feed (f)',.01,.07,.0005,.029],
- ['rdk','Kill (k)',.045,.07,.0005,.057],
- ['rdn','Passos por quadro',1,8,1,3],
+ ['#','Loop analógico'],
+ ['dif','Diferenciador (linhas finas)',0,4,.01,0],
+ ['difr','Raio do diferenciador (px)',.5,8,.25,1.5],
+ ['lgain','Ganho do loop',.5,2,.01,1],
+ ['lcon','Contraste do loop',.5,8,.01,1],
+ ['loff','Offset do loop',-.5,.5,.005,0],
  ['#','Saída'],
  ['split','Aberração RGB',0,1,.01,0],
  ['wob','Wobble',0,1,.01,0],
@@ -136,10 +135,10 @@ const defs=[
  ['rdisp','Rutt-Etra: relevo',0,1,.01,.5],
  ['rdens','Rutt-Etra: linhas',20,90,1,60],
 ];
-const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0]};
+const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0};
 const SL={};
 const fmt=(v,s)=>(+v).toFixed(s<.01?3:s<1?2:0);
-const HMAP={'Fonte e mistura':'fonte','Feedback':'feedback','Displacement':'disp','Reação-difusão':'rd','Saída':'saida'};
+const HMAP={'Fonte e mistura':'fonte','Feedback':'feedback','Displacement':'disp','Loop analógico':'loop','Saída':'saida'};
 let cur_g;
 defs.forEach(d=>{
   if(d[0]==='#'){cur_g=$('#g_'+HMAP[d[1]]);return}
@@ -155,7 +154,7 @@ P.lfo=[0,1,2].map(i=>({t:['zoom','hue','rot'][i],s:0,r:.2,d:0}));
 const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;P.r43=1;let lastW=320,lastH=240,cfr=false;
 const KEYS=Object.keys(DEF);
 const OSC=['Barras','Ondas','Anéis','Radial'],WIPE=['Fade','Cortina H','Cortina V','Radial'];
-function labels(){$('#bosc').textContent='Forma: '+OSC[P.osc];$('#bwipe').textContent='Transição: '+WIPE[P.wmode]}
+function labels(){$('#bosc').textContent='Forma: '+OSC[P.osc];$('#bwipe').textContent='Transição: '+WIPE[P.wmode];$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm]}
 function sync(){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!P[b.dataset.t]));labels()}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;P[k]=P[k]?0:1;sync();if(k==='r43')startCam()});
 const SHAPES=['Seno','Triângulo','Serra','Quadrada','Aleatório'];
@@ -185,6 +184,7 @@ function syncLfo(){
 }
 syncLfo();
 $('#bosc').onclick=()=>{P.osc=(P.osc+1)%4;labels()};
+$('#bsat').onclick=()=>{P.satm=(P.satm+1)%3;labels()};
 $('#bwipe').onclick=()=>{P.wmode=(P.wmode+1)%4;labels()};
 sync();
 
@@ -198,8 +198,9 @@ const BUILT={
  'Rutt-Etra neon':{re:1,amt:.5,decay:.85,rdisp:.8,hue:.03},
  'Contornos neon':{edge:.9,amt:.6,decay:.93,zoom:1.01,hue:.06,bloom:.7,bsize:5},
  'Turbulência':{amt:.15,decay:.98,zoom:1.003,disp:.4,dself:.6,hue:.03},
- 'Labirinto RD':{rdmix:.9,rdin:.8,amt:.2,decay:.9,zoom:1.003,hue:.02,rdd:.4},
- 'Impressão digital':{rdmix:1,rdf:.029,rdk:.057,rdin:.9,amt:.3,decay:.8,rdd:.6,edge:.5},
+ 'Linhas de feedback':{dif:1.2,difr:1,amt:.2,decay:.97,zoom:1.003,hue:.03,lcon:1.4},
+ 'Dobra analógica':{amt:.25,decay:.99,zoom:1.01,rot:.01,hue:.04,lgain:1.4,satm:1,dif:.6},
+ 'Displacement extremo':{amt:.2,decay:.97,zoom:1.002,disp:4,dself:3,hue:.03},
  'Fluxo líquido':{amt:.2,decay:.97,zoom:1.004,dflow:.7,dfreq:5,disp:.3,hue:.04},
  'Respiração (LFO)':{amt:.25,decay:.97,zoom:1.02,hue:.03,lfo:[{t:'zoom',s:0,r:.12,d:.8},{t:'hue',s:1,r:.07,d:.6},{t:'rot',s:0,r:.2,d:.5}]},
 };
@@ -237,8 +238,8 @@ fillList();
 const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FB=HEAD+`
-uniform sampler2D cam,prev,rd;uniform vec2 cs,ts,rpx;uniform vec3 ckey;
-uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself,dgrad,dflow,dfreq,rdd,rdmix;
+uniform sampler2D cam,prev;uniform vec2 cs,ts,fpx;uniform vec3 ckey;
+uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself,dgrad,dflow,dfreq,dif,difr,lgain,lcon,loff,satm;
 const mat3 YIQ=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
 const mat3 RGB=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
 vec3 hs(vec3 c,float a){float s=sin(a),co=cos(a);vec3 y=YIQ*c;y.yz=mat2(co,-s,s,co)*y.yz;return RGB*y;}
@@ -283,20 +284,21 @@ void main(){
   vec3 sc=mix(k,o,m);
   vec2 u=u0+dv(sc)*disp*.05+grad*dgrad*.02;
   u+=vec2(sin(q.y*dfreq*6.28318+t*.7),cos(q.x*dfreq*6.28318+t*.5))*dflow*.01;
-  if(rdd>0.){
-    vec2 px=rpx*1.5;
-    vec2 gr=vec2(texture2D(rd,q+vec2(px.x,0.)).g-texture2D(rd,q-vec2(px.x,0.)).g,texture2D(rd,q+vec2(0.,px.y)).g-texture2D(rd,q-vec2(0.,px.y)).g);
-    u+=(gr+.6*vec2(-gr.y,gr.x))*rdd*.12;
-  }
+
   if(dself>0.)u+=dv(texture2D(prev,u0).rgb)*dself*.05;
   vec3 f=texture2D(prev,u).rgb;
+  if(dif>0.){
+    vec2 o=fpx*difr;
+    vec3 b=(texture2D(prev,u+vec2(o.x,0.)).rgb+texture2D(prev,u-vec2(o.x,0.)).rgb+texture2D(prev,u+vec2(0.,o.y)).rgb+texture2D(prev,u-vec2(0.,o.y)).rgb)*.25;
+    f+=(f-b)*dif*4.;
+  }
   if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
-  f=clamp(hs(f,hue),0.,1.)*decay;
+  f=(f*lgain-.5)*lcon+.5+loff;
+  f=hs(f,hue);
+  f=(satm<.5?clamp(f,0.,1.):satm<1.5?abs(mod(f+1.,2.)-1.):fract(f))*decay;
   float l=luma(sc),g=1.;
   if(key>0.){g=smoothstep(key-.05,key+.05,l);if(kinv>.5)g=1.-g;}
-  vec3 outc=mix(f,sc,amt*g);
-  if(rdmix>0.)outc=max(outc,vec3(smoothstep(.1,.3,texture2D(rd,q).g))*rdmix);
-  gl_FragColor=vec4(outc,1.);
+  gl_FragColor=vec4(mix(f,sc,amt*g),1.);
 }`;
 const DS=HEAD+`
 uniform sampler2D tex;uniform vec2 res;
@@ -332,31 +334,18 @@ void main(){
   c+=(h(v*res+t)-.5)*noise*.6;
   gl_FragColor=vec4(c,1.);
 }`;
-const RDS=HEAD+`
-uniform sampler2D st,im;uniform vec2 px;uniform float F,K,inj;
-void main(){
-  vec4 c=texture2D(st,v);
-  vec2 l=-c.rg
-   +(texture2D(st,v+vec2(px.x,0.)).rg+texture2D(st,v-vec2(px.x,0.)).rg+texture2D(st,v+vec2(0.,px.y)).rg+texture2D(st,v-vec2(0.,px.y)).rg)*.2
-   +(texture2D(st,v+px).rg+texture2D(st,v-px).rg+texture2D(st,v+vec2(px.x,-px.y)).rg+texture2D(st,v+vec2(-px.x,px.y)).rg)*.05;
-  float a=c.r,b=c.g,r=a*b*b;
-  a+=l.x-r+F*(1.-a);
-  b+=.5*l.y+r-(K+F)*b;
-  if(inj>0.){float li=dot(texture2D(im,v).rgb,vec3(.299,.587,.114));b=max(b,smoothstep(.55,.85,li)*inj);}
-  gl_FragColor=vec4(clamp(a,0.,1.),clamp(b,0.,1.),0.,1.);
-}`;
 function prog(fs){
   const mk=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);
     if(!gl.getShaderParameter(o,gl.COMPILE_STATUS)){console.error(gl.getShaderInfoLog(o));msg.textContent='Erro no shader: '+gl.getShaderInfoLog(o)}return o};
   const p=gl.createProgram();gl.attachShader(p,mk(gl.VERTEX_SHADER,VS));gl.attachShader(p,mk(gl.FRAGMENT_SHADER,fs));
   gl.linkProgram(p);p.c={};return p;
 }
-const pf=prog(FB),pd=prog(DS),pr=prog(RDS);
+const pf=prog(FB),pd=prog(DS);
 function L(p,n){let l=p.c[n];if(l===undefined)l=p.c[n]=gl.getUniformLocation(p,n);return l}
 const U=(p,n,...a)=>{const l=L(p,n);if(l===null)return;a.length===1?gl.uniform1f(l,a[0]):a.length===2?gl.uniform2f(l,a[0],a[1]):gl.uniform3f(l,a[0],a[1],a[2])};
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-[pf,pd,pr].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
+[pf,pd].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
 
 function tex(){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -367,34 +356,7 @@ function tex(){
   return t;
 }
 const camTex=tex();
-let W=0,H=0,fbo=[],rd=null;
-const hf=gl.getExtension('OES_texture_half_float'),cbhf=gl.getExtension('EXT_color_buffer_half_float'),hfl=gl.getExtension('OES_texture_half_float_linear');
-function makeRD(){
-  if(rd){rd.t.forEach(x=>gl.deleteTexture(x));rd.f.forEach(x=>gl.deleteFramebuffer(x))}
-  const w=Math.max(64,W>>1),h=Math.max(64,H>>1);
-  const types=(hf&&cbhf)?[hf.HALF_FLOAT_OES,gl.UNSIGNED_BYTE]:[gl.UNSIGNED_BYTE];
-  for(const type of types){
-    const lin=type===gl.UNSIGNED_BYTE||!!hfl,fl=lin?gl.LINEAR:gl.NEAREST;
-    const t=[],f=[];let ok=true;
-    for(let i=0;i<2;i++){
-      const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,fl);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,fl);
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,type,null);
-      const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
-      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,x,0);
-      if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)ok=false;
-      gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);t.push(x);f.push(fb);
-    }
-    if(ok){
-      rd={t,f,c:0,w,h};gl.clearColor(0,0,0,1);
-      $('#rdinfo').textContent='Simulação em '+(type===gl.UNSIGNED_BYTE?'8 bits (padrões mais limitados neste aparelho).':'16 bits.');
-      return;
-    }
-    t.forEach(x=>gl.deleteTexture(x));f.forEach(x=>gl.deleteFramebuffer(x));
-  }
-  rd=null;gl.clearColor(0,0,0,1);$('#rdinfo').textContent='Reação-difusão indisponível neste aparelho.';
-}
+let W=0,H=0,fbo=[];
 function resize(){
   if(cfr)return;
   const r=Math.min(devicePixelRatio||1,1.5);
@@ -409,12 +371,10 @@ function resize(){
     gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
     gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);return{t,f};
   });
-  makeRD();
 }
 addEventListener('resize',resize);resize();
 $('#clear').onclick=()=>{
   fbo.forEach(o=>{gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
-  if(rd)rd.f.forEach(f=>{gl.bindFramebuffer(gl.FRAMEBUFFER,f);gl.clearColor(1,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
   gl.clearColor(0,0,0,1);
 };
 
@@ -583,7 +543,7 @@ function modulate(dt){
   E.kal=Math.round(E.kal);
   return E;
 }
-const FBK=['edge','disp','dself','dgrad','dflow','dfreq','rdd','rdmix','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const FBK=['edge','disp','dself','dgrad','dflow','dfreq','dif','difr','lgain','lcon','loff','satm','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['bloom','bsize','split','wob','scan','noise','post','inv','sol','re','rdisp','rdens'];
 let cur=0;
 function frame(ms){
@@ -600,22 +560,8 @@ function frame(ms){
   lastCs=ca>va?[1,va/ca]:[ca/va,1];
 
   const src=fbo[cur],dst=fbo[1-cur];
-  if(rd&&(E.rdmix>0||E.rdd>0)){
-    gl.useProgram(pr);
-    gl.uniform1i(L(pr,'st'),2);gl.uniform1i(L(pr,'im'),3);
-    U(pr,'px',1/rd.w,1/rd.h);U(pr,'F',E.rdf);U(pr,'K',E.rdk);U(pr,'inj',E.rdin);
-    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,src.t);
-    for(let i=0,n=Math.round(E.rdn);i<n;i++){
-      gl.bindFramebuffer(gl.FRAMEBUFFER,rd.f[1-rd.c]);gl.viewport(0,0,rd.w,rd.h);
-      gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rd.t[rd.c]);
-      gl.drawArrays(gl.TRIANGLE_STRIP,0,4);rd.c=1-rd.c;
-    }
-  }
   gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);
-  gl.useProgram(pf);
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
-  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,rd?rd.t[rd.c]:camTex);
-  gl.uniform1i(L(pf,'rd'),2);U(pf,'rpx',rd?1/rd.w:.01,rd?1/rd.h:.01);
+  gl.useProgram(pf);U(pf,'fpx',1/W,1/H);
   gl.uniform1i(L(pf,'cam'),0);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,src.t);gl.uniform1i(L(pf,'prev'),1);
   U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ts',1/lastW,1/lastH);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
