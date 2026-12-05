@@ -36,6 +36,11 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px;margin:0}
 .lfo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:6px 18px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .lfo select{width:100%}
 label span{cursor:text;border-bottom:1px dashed var(--mut)}
+button[data-key]::after{content:" [" attr(data-key) "]";opacity:.65;font-size:11px}
+button.maptarget{outline:3px solid #fff}
+h4.cfg{margin:14px 0 6px;color:var(--acc);font-size:13px}
+.cfgn{width:7em;box-sizing:border-box;font:inherit;color:var(--fg);background:#1d1d23;border:1px solid var(--line);border-radius:6px;padding:8px}
+select.cfgn{width:auto}
 .sel{display:flex;align-items:center;gap:6px;color:var(--mut)}
 .num{width:6.5em;font:inherit;color:var(--fg);background:#1d1d23;border:1px solid var(--acc);border-radius:4px;padding:2px 4px;text-align:right}
 details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
@@ -74,17 +79,14 @@ summary{cursor:pointer;color:var(--mut)}
       <button role="tab" data-tab="audio">Áudio</button>
       <button role="tab" data-tab="saida">Saída</button>
       <button role="tab" data-tab="lfo">LFOs</button>
+      <button role="tab" data-tab="config">Config</button>
     </div>
     <div class="panes">
       <section data-pane="presets">
         <div class="row"><select id="plist" aria-label="Presets"></select><button id="pload">Carregar</button><button id="pdel">Apagar</button></div>
         <div class="row"><button id="pexp">Exportar presets</button><button id="pimp">Importar presets</button><input type="file" id="pfile" accept="application/json,.json" hidden></div>
         <div class="row"><input type="text" id="pname" placeholder="Nome do novo preset" maxlength="30"><button id="psave">Salvar atual</button></div>
-        <details id="rngbox"><summary>Calibrar faixas dos sliders (avançado)</summary>
-          <p class="hint">Defina o mínimo e o máximo de cada slider para concentrar a faixa onde o efeito importa. As faixas ficam salvas no navegador e vão junto na exportação de presets.</p>
-          <div id="rnglist"></div>
-          <div class="row"><button id="rngreset">Restaurar faixas originais</button></div>
-        </details>
+        
       </section>
       <section data-pane="fonte">
         <div class="row"><label class="sel">Entrada A <select id="sA"></select></label><label class="sel">Entrada B <select id="sB"></select></label></div>
@@ -128,6 +130,26 @@ summary{cursor:pointer;color:var(--mut)}
       <section data-pane="saida">
         <div class="row"><button data-t="re" aria-pressed="false">Rutt-Etra</button><button data-t="inv" aria-pressed="false">Inverter</button><button data-t="sol" aria-pressed="false">Solarizar</button></div>
         <div class="grid" id="g_saida"></div>
+      </section>
+      <section data-pane="config">
+        <h4 class="cfg">Resolução de saída</h4>
+        <div class="row"><label class="sel">Largura <input id="resw" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label><label class="sel">Altura <input id="resh" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label></div>
+        <div class="row"><select id="respre" aria-label="Resoluções comuns"></select><button id="resapply">Aplicar</button><button id="resauto">Automática</button></div>
+        <p class="hint" id="resinfo"></p>
+        <p class="hint">Automática segue a proporção da câmera (ou da tela). A gravação usa esta resolução. Valores altos pesam muito no processamento e na memória.</p>
+        <h4 class="cfg">Gravação</h4>
+        <div class="row"><label class="sel">Modo <select id="recmode" class="cfgn"><option value="0">Tempo real</option><option value="1">Todos os quadros (sem pular)</option></select></label><label class="sel">Bitrate (Mbps) <input id="mbps" class="cfgn" type="number" min="1" max="200" step="1" inputmode="numeric"></label></div>
+        <p class="hint">Tempo real mantém a duração real e repete quadros se o celular atrasar. Todos os quadros grava cada quadro renderizado a 30 fps constantes: se o app rodar abaixo de 30 fps, o vídeo sai mais rápido que o real, mas sem nenhum quadro perdido. A animação interna (osciladores, LFOs) segue o tempo do vídeo; a câmera continua ao vivo. Vale para a gravação WebM de fps constante; o método simples de reserva não tem este modo.</p>
+        <details id="keybox"><summary>Atalhos de teclado (USB)</summary>
+          <p class="hint">Ligue o mapeamento, toque em qualquer botão do app e aperte a tecla desejada. Backspace remove o atalho do botão selecionado e Esc cancela. Os atalhos não funcionam enquanto você digita em um campo.</p>
+          <div class="row"><button id="kmap" data-nomap>Mapear teclas: desligado</button><button id="kclear" data-nomap>Limpar todos</button></div>
+          <p class="hint" id="klist"></p>
+        </details>
+        <details id="rngbox"><summary>Calibrar faixas dos sliders (avançado)</summary>
+          <p class="hint">Defina o mínimo e o máximo de cada slider para concentrar a faixa onde o efeito importa. As faixas ficam salvas no navegador e vão junto na exportação de presets.</p>
+          <div id="rnglist"></div>
+          <div class="row"><button id="rngreset" data-nomap>Restaurar faixas originais</button></div>
+        </details>
       </section>
       <section data-pane="lfo"><p class="hint">Cada LFO move um parâmetro sozinho. Profundidade 0 desliga.</p><div class="grid" id="g_lfo"></div></section>
     </div>
@@ -293,8 +315,8 @@ P.lfo=[0,1,2].map(i=>({t:['zoom','hue','rot'][i],s:0,r:.2,d:0}));
 P.aud=[0,1,2].map(i=>({t:['fxmos','zoom','hue'][i],b:['low','mid','high'][i],d:0}));
 const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;P.r43=1;let lastW=320,lastH=240,cfr=false;
 const KEYS=Object.keys(DEF);
-const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono','Estrela','Xadrez','Espiral','Plasma','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Losango','Cruz','Coração','Pontos','Zigue-zague'];
-const WIPE=['Fade','Cortina H','Cortina V','Radial','Quadrado','Losango','Triângulo','Estrela','Hexágono','Diagonal','Persiana H','Persiana V','Relógio','Porta H','Porta V','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Cruz','Espiral','Zigue-zague','Pontos','Persiana diagonal','Grade de quadrados'];
+const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono','Estrela','Xadrez','Espiral','Plasma','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Losango','Cruz','Coração','Pontos','Zigue-zague','Estrela de 4 pontas','Estrela de 8 pontas','Sol (12 raios)','Flor','Engrenagem','Chevron'];
+const WIPE=['Fade','Cortina H','Cortina V','Radial','Quadrado','Losango','Triângulo','Estrela','Hexágono','Diagonal','Persiana H','Persiana V','Relógio','Porta H','Porta V','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Cruz','Espiral','Zigue-zague','Pontos','Persiana diagonal','Grade de quadrados','Coração','Estrela de 4 pontas','Estrela de 8 pontas','Flor','Engrenagem'];
 const SRCN=['Câmera','Oscilador 1','Oscilador 2','Mídia 1','Mídia 2'];
 OSC.forEach((n,i)=>{$('#bosc').add(new Option(n,i));$('#bosc2').add(new Option(n,i))});
 WIPE.forEach((n,i)=>$('#bwipe').add(new Option(n,i)));
@@ -452,8 +474,8 @@ function cleanPreset(o){
   return r;
 }
 $('#pexp').onclick=()=>{
-  if(!Object.keys(saved).length&&!Object.keys(RNG).length){msg.textContent='Salve algum preset antes de exportar.';setTimeout(()=>msg.textContent='',3000);return}
-  saveBlob(new Blob([JSON.stringify({app:'mixer-video',version:1,presets:saved,ranges:RNG},null,1)],{type:'application/json'}),'-presets.json');
+  if(!Object.keys(saved).length&&!Object.keys(RNG).length&&!Object.keys(KEYMAP).length){msg.textContent='Salve algum preset antes de exportar.';setTimeout(()=>msg.textContent='',3000);return}
+  saveBlob(new Blob([JSON.stringify({app:'mixer-video',version:1,presets:saved,ranges:RNG,keys:KEYMAP},null,1)],{type:'application/json'}),'-presets.json');
   msg.textContent='Presets exportados.';setTimeout(()=>msg.textContent='',3000);
 };
 $('#pimp').onclick=()=>$('#pfile').click();
@@ -472,7 +494,12 @@ $('#pfile').onchange=async e=>{
       for(const id of Object.keys(j.ranges)){const r=j.ranges[id];if(hasSL(id)&&Array.isArray(r)&&r.length===2&&r.every(Number.isFinite)&&r[0]<r[1]){applyRange(id,r[0],r[1],false);nr++}}
       persistRanges();
     }
-    persist();fillList();msg.textContent=n+' preset(s)'+(nr?' e '+nr+' faixa(s)':'')+' importado(s).';
+    let nk=0;
+    if(j&&j.keys&&typeof j.keys==='object'){
+      for(const c of Object.keys(j.keys)){if(/^[\w+]+$/.test(c)&&findBtn(j.keys[c])){KEYMAP[c]=j.keys[c];nk++}}
+      saveKeys();paintKeys();
+    }
+    persist();fillList();msg.textContent=n+' preset(s)'+(nr?', '+nr+' faixa(s)':'')+(nk?', '+nk+' atalho(s)':'')+' importado(s).';
   }catch(err){msg.textContent='Arquivo inválido.'}
   e.target.value='';setTimeout(()=>msg.textContent='',3500);
 };
@@ -493,20 +520,22 @@ vec2 fold(vec2 p){
 }
 float poly(vec2 d,float n){float an=atan(d.y,d.x),s=6.28318/n;return length(d)*cos(floor(.5+an/s)*s-an);}
 float star(vec2 d){return length(d)/(.45+.55*abs(cos(2.5*atan(d.y,d.x))));}
-float sdStar(vec2 p,float r,float n,float m){
-  float an=3.141593/n,en=3.141593/m;
-  vec2 acs=vec2(cos(an),sin(an)),ecs=vec2(cos(en),sin(en));
-  float bn=mod(atan(p.x,p.y),2.*an)-an;
-  p=length(p)*vec2(cos(bn),abs(sin(bn)));
-  p-=r*acs;
-  p+=ecs*clamp(-dot(p,ecs),0.,r*acs.y/ecs.y);
-  return length(p)*sign(p.x);
+float rayEdge(vec2 dr,vec2 a,vec2 b){
+  vec2 e=b-a;float den=dr.x*e.y-dr.y*e.x;
+  if(abs(den)<1e-6)return 1e5;
+  float tt=(a.x*e.y-a.y*e.x)/den,ss=(a.x*dr.y-a.y*dr.x)/den;
+  return (tt>0.&&ss>=-.001&&ss<=1.001)?tt:1e5;
 }
-float sdHeart(vec2 p){
-  p.x=abs(p.x);
-  if(p.y+p.x>1.)return sqrt(dot(p-vec2(.25,.75),p-vec2(.25,.75)))-sqrt(2.)/4.;
-  vec2 b=p-.5*max(p.x+p.y,0.);
-  return sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)),dot(b,b)))*sign(p.x-p.y);
+float heartRho(vec2 dr){
+  float m=rayEdge(dr,vec2(0.,-1.),vec2(-.95,.1));
+  m=min(m,rayEdge(dr,vec2(-.95,.1),vec2(-1.,.55)));
+  m=min(m,rayEdge(dr,vec2(-1.,.55),vec2(-.6,.95)));
+  m=min(m,rayEdge(dr,vec2(-.6,.95),vec2(0.,.5)));
+  m=min(m,rayEdge(dr,vec2(0.,.5),vec2(.6,.95)));
+  m=min(m,rayEdge(dr,vec2(.6,.95),vec2(1.,.55)));
+  m=min(m,rayEdge(dr,vec2(1.,.55),vec2(.95,.1)));
+  m=min(m,rayEdge(dr,vec2(.95,.1),vec2(0.,-1.)));
+  return m;
 }
 float starRho(float an,float n,float k){
   float s=6.28318/n,f=abs(mod(an,s)-.5*s);
@@ -532,14 +561,20 @@ vec3 oscg(vec2 p0,float sh,float fq,float spd,float rt,float spn){
     else if(sh<6.5)x=poly(d,6.)*1.6;
     else if(sh<7.5)x=star(d)*1.4;
     else if(sh<9.5)x=r*1.4+an/6.28318*(2./fq);
-    else if(sh<11.5)x=sdStar(d,.3,5.,3.)*1.6;
-    else if(sh<12.5)x=sdStar(d,.3,6.,3.)*1.6;
+    else if(sh<11.5)x=length(d)/starRho(an,5.,.382)*.8;
+    else if(sh<12.5)x=length(d)/starRho(an,6.,.577)*.8;
     else if(sh<13.5)x=poly(d,5.)*1.6;
     else if(sh<14.5)x=poly(d,8.)*1.6;
     else if(sh<15.5)x=(abs(d.x)+abs(d.y))*1.6;
     else if(sh<16.5)x=min(abs(d.x),abs(d.y))*3.;
-    else if(sh<17.5)x=sdHeart(d*2.4+vec2(0.,.5))*.8;
-    else x=p.x+.08*(abs(fract(p.y*6.)-.5)*4.-1.);
+    else if(sh<17.5){vec2 dh=d*2.2;float rh=max(length(dh),1e-5);x=rh/heartRho(dh/rh)*.8;}
+    else if(sh<19.5)x=p.x+.08*(abs(fract(p.y*6.)-.5)*4.-1.);
+    else if(sh<20.5)x=length(d)/starRho(an,4.,.3)*.8;
+    else if(sh<21.5)x=length(d)/starRho(an,8.,.5)*.8;
+    else if(sh<22.5)x=length(d)/starRho(an,12.,.6)*.8;
+    else if(sh<23.5)x=length(d)/(1.+.3*cos(6.*an));
+    else if(sh<24.5)x=length(d)/(1.+.1*sign(cos(10.*an)))*1.3;
+    else x=(abs(d.x)*1.2+d.y)*1.2;
     a=sin(x*fq*6.28318-ph);
   }
   return (.5+.5*cos(6.28318*(a*.25+vec3(0.,.33,.67)+t*.03)))*smoothstep(-.3,.3,a);
@@ -576,8 +611,12 @@ float wpos(vec2 q,vec2 d){
   if(wmode<21.5)return .1+.8*q.x+.1*(abs(fract(q.y*6.)-.5)*4.-1.);
   if(wmode<22.5)return length(fract(vec2(q.x*ar,q.y)*6.)-.5)/.7071;
   if(wmode<23.5)return fract((q.x+q.y)*6.);
-  vec2 g=fract(vec2(q.x*ar,q.y)*8.)-.5;
-  return max(abs(g.x),abs(g.y))*2.;
+  if(wmode<24.5){vec2 g=fract(vec2(q.x*ar,q.y)*8.)-.5;return max(abs(g.x),abs(g.y))*2.;}
+  if(wmode<25.5)return length(d)*.5/(heartRho(normalize(d+1e-6))*hd);
+  if(wmode<26.5)return length(d)*.3/(starRho(an,4.,.3)*hd);
+  if(wmode<27.5)return length(d)*.5/(starRho(an,8.,.5)*hd);
+  if(wmode<28.5)return length(d)*.7/((1.+.3*cos(6.*an))*hd);
+  return length(d)*.9/((1.+.1*sign(cos(10.*an)))*hd);
 }
 float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float lm(vec2 p){return luma(getSrc(srcA,p));}
@@ -798,14 +837,23 @@ function tex(){
   return t;
 }
 const camTex=tex();
+const CFG=(()=>{
+  let c={};try{c=JSON.parse(localStorage.getItem('mixer.cfg')||'{}')}catch(e){}
+  const mx=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048),ok=n=>Number.isFinite(n)&&n>=64&&n<=mx;
+  return{recAll:c.recAll?1:0,mbps:(Number.isFinite(c.mbps)&&c.mbps>=1&&c.mbps<=200)?c.mbps:20,
+    res:(c.res&&ok(c.res.w)&&ok(c.res.h))?{w:Math.round(c.res.w)&~1,h:Math.round(c.res.h)&~1}:null,max:mx};
+})();
+function saveCfg(){try{localStorage.setItem('mixer.cfg',JSON.stringify({recAll:CFG.recAll,mbps:CFG.mbps,res:CFG.res}))}catch(e){}}
 let W=0,H=0,fbo=[],T=null,out=null,mixOut=null,mi=0,xi=0,ci=0,frameN=0,tt=0;
 function resize(){
   if(cfr)return;
   const r=Math.min(devicePixelRatio||1,1.5);
   let w,h;
-  if(P.r43){const k=960/Math.max(lastW,lastH);w=Math.round(lastW*k)&~1;h=Math.round(lastH*k)&~1}
+  if(CFG.res){w=CFG.res.w;h=CFG.res.h}
+  else if(P.r43){const k=960/Math.max(lastW,lastH);w=Math.round(lastW*k)&~1;h=Math.round(lastH*k)&~1}
   else{w=Math.round((cv.clientWidth||innerWidth)*r)&~1;h=Math.round((cv.clientHeight||innerHeight)*r)&~1}
   if(w===W&&h===H)return;W=cv.width=w;H=cv.height=h;
+  {const ri=$('#resinfo');if(ri)ri.textContent='Saída atual: '+w+'×'+h+' px'}
   fbo.forEach(f=>{gl.deleteTexture(f.t);gl.deleteFramebuffer(f.f)});
   fbo=[];
   const mk=()=>{
@@ -903,7 +951,7 @@ function recMR(){
   if(!window.MediaRecorder){msg.textContent='Este navegador não suporta gravação.';return}
   mime=pickMime();
   const stream=cv.captureStream(30);
-  mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8e6}:{videoBitsPerSecond:8e6});
+  mr=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:CFG.mbps*1e6}:{videoBitsPerSecond:CFG.mbps*1e6});
   chunks=[];
   mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
   mr.onstop=()=>{
@@ -924,7 +972,7 @@ function recMR(){
 
 // ---- WebM com framerate constante (WebCodecs + webm-muxer) ----
 const FPS=30;
-let enc=null,wmux=null,wtgt=null,rec0=0,nWrit=0,cfrTmr=null,nChunks=0,swPref=false,cfrBad=false;
+let enc=null,wmux=null,wtgt=null,rec0=0,nWrit=0,cfrTmr=null,nChunks=0,swPref=false,cfrBad=false,cfrAll=0,lastStep=0,simT=0,lastMs=0;
 function recDone(){clearInterval(cfrTmr);recBtn.setAttribute('aria-pressed',false);recBtn.textContent='Gravar'}
 function saveBlob(b,ext){
   const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='mixer-'+Date.now()+ext;
@@ -938,20 +986,29 @@ function cfrFail(m){
 }
 async function startCFR(){
   const w=W&~1,h=H&~1;let cfg=null,id='';
-  for(const [codec,mid] of [['vp09.00.41.08','V_VP9'],['vp8','V_VP8']]){
-    const c={codec,width:w,height:h,bitrate:8e6,framerate:FPS,hardwareAcceleration:swPref?'prefer-software':'no-preference'};
-    const r=await VideoEncoder.isConfigSupported(c);
-    if(r.supported){cfg=c;id=mid;break}
+  outer:for(const [codec,mid] of [['vp09.00.51.08','V_VP9'],['vp09.00.41.08','V_VP9'],['vp8','V_VP8']]){
+    for(const extra of [{latencyMode:'quality',bitrateMode:'variable'},{}]){
+      const c=Object.assign({codec,width:w,height:h,bitrate:Math.round(CFG.mbps*1e6),framerate:FPS,hardwareAcceleration:swPref?'prefer-software':'no-preference'},extra);
+      const r=await VideoEncoder.isConfigSupported(c);
+      if(r.supported){cfg=c;id=mid;break outer}
+    }
   }
   if(!cfg)throw new Error('VP8/VP9 não suportados');
   wtgt=new WebMMuxer.ArrayBufferTarget();
   wmux=new WebMMuxer.Muxer({target:wtgt,video:{codec:id,width:w,height:h,frameRate:FPS}});
   enc=new VideoEncoder({output:(c,m)=>{nChunks++;wmux.addVideoChunk(c,m)},error:e=>cfrFail(e.message)});
   enc.configure(cfg);
-  rec0=performance.now();nWrit=0;nChunks=0;cfr=true;
+  rec0=performance.now();nWrit=0;nChunks=0;cfrAll=CFG.recAll;lastStep=0;cfr=true;
 }
 function capture(){
   if(!cfr||!enc||enc.state!=='configured')return;
+  if(cfrAll){
+    try{
+      const f=new VideoFrame(cv,{timestamp:Math.round(nWrit*1e6/FPS)});
+      enc.encode(f,{keyFrame:nWrit%FPS===0});f.close();nWrit++;
+    }catch(e){cfrFail(e.message)}
+    return;
+  }
   const n=Math.floor((performance.now()-rec0)*FPS/1000);
   let k=0;
   while(nWrit<=n&&k<5&&enc.encodeQueueSize<40){
@@ -1024,6 +1081,78 @@ function loadMedia(i,f){
   $('#mfile'+n).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadMedia(n-1,f)};
 });
 
+// ---- configurações: resolução e gravação ----
+{
+  const RESP=[['auto','Resolução: automática'],['640x480','640×480'],['960x720','960×720'],['1280x960','1280×960'],['1440x1080','1440×1080'],['1920x1440','1920×1440'],['1280x720','1280×720 (16:9)'],['1920x1080','1920×1080 (16:9)'],['1080x1080','1080×1080 (1:1)'],['720x1280','720×1280 (9:16)'],['1080x1920','1080×1920 (9:16)']];
+  RESP.forEach(r=>$('#respre').add(new Option(r[1],r[0])));
+  const show=()=>{if(CFG.res){$('#resw').value=CFG.res.w;$('#resh').value=CFG.res.h;$('#respre').value=CFG.res.w+'x'+CFG.res.h;if($('#respre').value!==CFG.res.w+'x'+CFG.res.h)$('#respre').value='auto'}else{$('#respre').value='auto'}};
+  $('#resw').value=W;$('#resh').value=H;
+  show();
+  $('#respre').onchange=()=>{const v=$('#respre').value;if(v!=='auto'){const [a,b]=v.split('x');$('#resw').value=a;$('#resh').value=b}};
+  $('#resapply').onclick=()=>{
+    const w=parseInt($('#resw').value),h=parseInt($('#resh').value);
+    if(!(w>=64&&h>=64&&w<=CFG.max&&h<=CFG.max)){msg.textContent='Use valores entre 64 e '+CFG.max+' px.';setTimeout(()=>msg.textContent='',3500);return}
+    CFG.res={w:w&~1,h:h&~1};saveCfg();msg.textContent='Resolução: '+CFG.res.w+'×'+CFG.res.h;setTimeout(()=>msg.textContent='',3000);
+  };
+  $('#resauto').onclick=()=>{CFG.res=null;saveCfg();$('#respre').value='auto'};
+  $('#recmode').value=CFG.recAll;$('#mbps').value=CFG.mbps;
+  $('#recmode').onchange=()=>{CFG.recAll=+$('#recmode').value;saveCfg()};
+  $('#mbps').onchange=()=>{const v=parseFloat($('#mbps').value);CFG.mbps=Number.isFinite(v)?Math.min(200,Math.max(1,v)):20;$('#mbps').value=CFG.mbps;saveCfg()};
+}
+
+// ---- atalhos de teclado ----
+let KEYMAP={};
+try{KEYMAP=JSON.parse(localStorage.getItem('mixer.keys')||'{}')}catch(e){}
+const okId=id=>typeof id==='string'&&/^[\w:-]+$/.test(id);
+const btnId=b=>b.id||(b.dataset.t?'t:'+b.dataset.t:b.dataset.tab?'tab:'+b.dataset.tab:'');
+const findBtn=id=>!okId(id)?null:id.startsWith('t:')?document.querySelector('[data-t="'+id.slice(2)+'"]'):id.startsWith('tab:')?document.querySelector('[data-tab="'+id.slice(4)+'"]'):document.getElementById(id);
+const prettyKey=c=>c.replace(/Key/g,'').replace(/Digit/g,'').replace('Numpad','Num ').replace('Arrow','').replace('Space','␣');
+const btnLabel=b=>(b.getAttribute('aria-label')||b.textContent||b.id).trim().replace(/\s+/g,' ').slice(0,40);
+function saveKeys(){try{localStorage.setItem('mixer.keys',JSON.stringify(KEYMAP))}catch(e){}}
+function paintKeys(){
+  document.querySelectorAll('button[data-key]').forEach(b=>b.removeAttribute('data-key'));
+  const lines=[];
+  for(const c of Object.keys(KEYMAP)){const b=findBtn(KEYMAP[c]);if(b){b.dataset.key=prettyKey(c);lines.push(prettyKey(c)+' → '+btnLabel(b))}}
+  $('#klist').textContent=lines.length?lines.join('  ·  '):'Nenhum atalho definido.';
+}
+let mapMode=false,mapTarget=null;
+function setMapMode(on){
+  mapMode=on;mapTarget=null;
+  document.querySelectorAll('.maptarget').forEach(b=>b.classList.remove('maptarget'));
+  $('#kmap').textContent='Mapear teclas: '+(on?'ligado':'desligado');$('#kmap').setAttribute('aria-pressed',on);
+  msg.textContent=on?'Mapeamento: toque em um botão e aperte uma tecla (Backspace remove, Esc cancela).':'';
+}
+$('#kmap').onclick=()=>setMapMode(!mapMode);
+$('#kclear').onclick=()=>{KEYMAP={};saveKeys();paintKeys()};
+document.addEventListener('click',e=>{
+  if(!mapMode)return;
+  const b=e.target.closest('button');
+  if(!b||b.hasAttribute('data-nomap'))return;
+  e.preventDefault();e.stopPropagation();
+  document.querySelectorAll('.maptarget').forEach(x=>x.classList.remove('maptarget'));
+  mapTarget=b;b.classList.add('maptarget');
+  msg.textContent='Aperte a tecla para “'+btnLabel(b)+'” (Backspace remove, Esc cancela).';
+},true);
+addEventListener('keydown',e=>{
+  if(e.target.matches&&e.target.matches('input[type=text],input[type=number],textarea,select'))return;
+  if(['ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code))return;
+  const combo=(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.shiftKey?'Shift+':'')+e.code;
+  if(mapMode&&mapTarget){
+    e.preventDefault();
+    const id=btnId(mapTarget);
+    if(e.code==='Backspace'||e.code==='Delete'){for(const c of Object.keys(KEYMAP))if(KEYMAP[c]===id)delete KEYMAP[c]}
+    else if(e.code!=='Escape'&&id){for(const c of Object.keys(KEYMAP))if(KEYMAP[c]===id||c===combo)delete KEYMAP[c];KEYMAP[combo]=id}
+    saveKeys();paintKeys();
+    mapTarget.classList.remove('maptarget');mapTarget=null;
+    msg.textContent='Mapeamento ligado. Toque em outro botão.';
+    return;
+  }
+  if(mapMode)return;
+  const id=KEYMAP[combo];
+  if(id&&!e.repeat){const b=findBtn(id);if(b){e.preventDefault();b.click()}}
+});
+paintKeys();
+
 // ---- loop ----
 let tPrev=0;
 function modulate(dt){
@@ -1067,8 +1196,13 @@ function stage(p,dst,inTex,histTex,setup){
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 function frame(ms){
-  const t=ms/1000;tt=t;frameN++;resize();
-  const dt=Math.min(Math.max(t-tPrev,0),.1);tPrev=t;const E=modulate(dt);
+  if(cfr&&cfrAll){
+    if(!enc||enc.encodeQueueSize>6||ms-lastStep<1000/FPS-2){requestAnimationFrame(frame);return}
+    lastStep=ms;
+  }
+  const dtSim=(cfr&&cfrAll)?1/FPS:Math.min(Math.max((ms-lastMs)/1000,0),.1);lastMs=ms;
+  simT+=dtSim;const t=simT;tt=t;frameN++;resize();
+  const E=modulate(dtSim);
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   let vw=lastW,vh=lastH;
