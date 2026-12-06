@@ -69,15 +69,13 @@ summary{cursor:pointer;color:var(--mut)}
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="presets">Presets</button>
-      <button role="tab" data-tab="fonte">Fonte</button>
-      <button role="tab" data-tab="feedback">Feedback</button>
-      <button role="tab" data-tab="disp">Displacement</button>
-      <button role="tab" data-tab="loop">Loop analógico</button>
       <button role="tab" data-tab="mixer">Mixer</button>
-      <button role="tab" data-tab="sinal">Sinal NTSC</button>
+      <button role="tab" data-tab="feedback">Feedback</button>
+      <button role="tab" data-tab="loop">Loop</button>
+      <button role="tab" data-tab="sinal">NTSC</button>
       <button role="tab" data-tab="crt">CRT</button>
-      <button role="tab" data-tab="audio">Áudio</button>
       <button role="tab" data-tab="saida">Saída</button>
+      <button role="tab" data-tab="audio">Áudio</button>
       <button role="tab" data-tab="lfo">LFOs</button>
       <button role="tab" data-tab="config">Config</button>
     </div>
@@ -86,78 +84,79 @@ summary{cursor:pointer;color:var(--mut)}
         <div class="row"><select id="plist" aria-label="Presets"></select><button id="pload">Carregar</button><button id="pdel">Apagar</button></div>
         <div class="row"><button id="pexp">Exportar presets</button><button id="pimp">Importar presets</button><input type="file" id="pfile" accept="application/json,.json" hidden></div>
         <div class="row"><input type="text" id="pname" placeholder="Nome do novo preset" maxlength="30"><button id="psave">Salvar atual</button></div>
-        
       </section>
-      <section data-pane="fonte">
-        <div class="row"><label class="sel">Entrada A <select id="sA"></select></label><label class="sel">Entrada B <select id="sB"></select></label></div>
+      <section data-pane="mixer">
+        <h4 class="cfg">Entradas</h4>
+        <div class="row"><label class="sel">Entrada A <select id="sA"></select></label><label class="sel">Entrada B <select id="sB"></select></label><button data-t="mir" aria-pressed="false">Espelhar câmera</button></div>
         <div class="row"><label class="sel">Osc 1 <select id="bosc"></select></label><label class="sel">Osc 2 <select id="bosc2"></select></label></div>
         <div class="row"><label class="sel">Cor osc 1 <select id="pal1"></select></label><label class="sel">A <input type="color" id="o1a"></label><label class="sel">B <input type="color" id="o1b"></label></div>
         <div class="row"><label class="sel">Cor osc 2 <select id="pal2"></select></label><label class="sel">A <input type="color" id="o2a"></label><label class="sel">B <input type="color" id="o2b"></label></div>
         <div class="row"><button id="bmedia1">Carregar mídia 1</button><button id="bmedia2">Carregar mídia 2</button><button id="bmr1">Reiniciar vídeo 1</button><button id="bmr2">Reiniciar vídeo 2</button><input type="file" id="mfile1" accept="video/*,image/*" hidden><input type="file" id="mfile2" accept="video/*,image/*" hidden></div>
-        <div class="row"><label class="sel">Transição <select id="bwipe"></select></label></div>
+        <div class="row"><label class="sel">Ajuste mídia 1 <select id="mfit1"></select></label><label class="sel">Ajuste mídia 2 <select id="mfit2"></select></label></div>
+        <div class="grid" id="g_in"></div>
+        <h4 class="cfg">Mistura e transição</h4>
+        <div class="row"><label class="sel">Mistura <select id="bmix"></select></label><button data-t="swap" aria-pressed="false">Trocar A/B</button><label class="sel">Transição <select id="bwipe"></select></label></div>
+        <div class="grid" id="g_mix"></div>
+        <h4 class="cfg">Chaves</h4>
         <div class="row"><button data-t="chroma" aria-pressed="false">Chroma key</button><button id="pick">Pegar cor</button><button data-t="kinv" aria-pressed="false">Inverter luma key</button></div>
-        <div class="row"><button data-t="r43" aria-pressed="true">Proporção nativa</button><button data-t="mir" aria-pressed="false">Espelhar</button></div>
-        <div class="grid" id="g_fonte"></div>
+        <div class="grid" id="g_key"></div>
+        <h4 class="cfg">PiP</h4>
+        <div class="row"><button data-t="pip" aria-pressed="false">PiP</button><button id="bpip"></button></div>
+        <div class="grid" id="g_pip"></div>
+        <h4 class="cfg">Efeitos digitais</h4>
+        <div class="row"><button data-t="fxneg" aria-pressed="false">Nega</button><button data-t="fxmono" aria-pressed="false">Mono</button><button data-t="fxstill" aria-pressed="false">Still</button><button data-t="fxsepia" aria-pressed="false">Sépia</button><button id="bmir"></button></div>
+        <div class="grid" id="g_fx"></div>
       </section>
-      <section data-pane="feedback"><div class="grid" id="g_feedback"></div></section>
-      <section data-pane="disp"><div class="grid" id="g_disp"></div></section>
+      <section data-pane="feedback">
+        <h4 class="cfg">Enquadramento</h4><div class="grid" id="g_feed"></div>
+        <h4 class="cfg">Displacement</h4><div class="grid" id="g_disp"></div>
+        <h4 class="cfg">Lente</h4><div class="grid" id="g_lens"></div>
+        <h4 class="cfg">Wobble</h4><div class="grid" id="g_wob"></div>
+      </section>
       <section data-pane="loop">
-        <p class="hint">Estágios do loop de feedback, como num proc amp analógico: ganho, contraste e offset, um diferenciador (gera linhas finas que se propagam) e o modo de saturação do sinal (clip, dobra ou envolve).</p>
-        <div class="row"><button id="bsat"></button><label class="sel">Mistura <select id="bmix"></select></label></div>
+        <div class="row"><button id="bsat"></button></div>
         <div class="grid" id="g_loop"></div>
       </section>
-      <section data-pane="mixer">
-        <p class="hint">Efeitos digitais de mixer (estilo WJ-AVE5 e MX50). As cortinas entre câmera e oscilador estão na aba Fonte, e as chaves de luma e chroma também.</p>
-        <div class="row"><button data-t="fxneg" aria-pressed="false">Nega</button><button data-t="fxmono" aria-pressed="false">Mono</button><button data-t="fxstill" aria-pressed="false">Still</button><button data-t="fxsepia" aria-pressed="false">Sépia</button><button id="bmir"></button></div>
-        <div class="row"><button data-t="pip" aria-pressed="false">PiP</button><button id="bpip"></button><button data-t="swap" aria-pressed="false">Trocar A/B</button></div>
-        <div class="grid" id="g_mixer"></div>
-      </section>
       <section data-pane="sinal">
-        <p class="hint">Codificação NTSC entre o mixer e a TV: banda de luminância, cross-color e dot crawl, e croma de banda estreita com atraso. Cada estágio só atua quando está ligado.</p>
         <div class="row"><button data-t="sigon" aria-pressed="false">Sinal NTSC ligado</button><button data-t="dcanim" aria-pressed="false">Dot crawl animado</button></div>
         <div class="grid" id="g_sinal"></div>
       </section>
       <section data-pane="crt">
-        <p class="hint">Controles da TV: brilho, contraste, cor, tint, nitidez, gama e persistência do fósforo. O feedback passa a vir da imagem da CRT, como a câmera filmando a tela.</p>
         <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button></div>
         <div class="grid" id="g_crt"></div>
-      </section>
-      <section data-pane="audio">
-        <p class="hint">AV Synchro: o áudio do microfone move parâmetros ou dispara efeitos. Cada faixa escolhe uma banda e um alvo. “Flash” liga o efeito nos picos.</p>
-        <div class="row"><button id="bmic">Ativar microfone</button></div>
-        <div class="meters" aria-hidden="true"><div><i id="m_low"></i></div><div><i id="m_mid"></i></div><div><i id="m_high"></i></div><div><i id="m_vol"></i></div></div>
-        <p class="hint">Medidores: graves, médios, agudos e volume.</p>
-        <div class="grid" id="g_audio"></div>
       </section>
       <section data-pane="saida">
         <div class="row"><button data-t="re" aria-pressed="false">Rutt-Etra</button><button data-t="inv" aria-pressed="false">Inverter</button><button data-t="sol" aria-pressed="false">Solarizar</button></div>
         <div class="grid" id="g_saida"></div>
       </section>
+      <section data-pane="audio">
+        <div class="row"><button id="bmic">Ativar microfone</button></div>
+        <div class="meters" aria-hidden="true"><div><i id="m_low"></i></div><div><i id="m_mid"></i></div><div><i id="m_high"></i></div><div><i id="m_vol"></i></div></div>
+        <div class="grid" id="g_audio"></div>
+      </section>
+      <section data-pane="lfo"><div class="grid" id="g_lfo"></div></section>
       <section data-pane="config">
         <h4 class="cfg">Resolução de saída</h4>
         <div class="row"><label class="sel">Largura <input id="resw" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label><label class="sel">Altura <input id="resh" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label></div>
-        <div class="row"><select id="respre" aria-label="Resoluções comuns"></select><button id="resapply">Aplicar</button><button id="resauto">Automática</button></div>
+        <div class="row"><select id="respre" aria-label="Resoluções comuns"></select><button id="resapply">Aplicar</button><button id="resauto">Automática</button><button data-t="r43" aria-pressed="true">Proporção nativa (automática)</button></div>
         <p class="hint" id="resinfo"></p>
-        <p class="hint">Automática segue a proporção da câmera (ou da tela). A gravação usa esta resolução. Valores altos pesam muito no processamento e na memória.</p>
         <h4 class="cfg">Gravação</h4>
         <div class="row"><label class="sel">Modo <select id="recmode" class="cfgn"><option value="0">Tempo real</option><option value="1">Todos os quadros (sem pular)</option></select></label><label class="sel">Bitrate (Mbps) <input id="mbps" class="cfgn" type="number" min="1" max="200" step="1" inputmode="numeric"></label></div>
-        <p class="hint">Tempo real mantém a duração real e repete quadros se o celular atrasar. Todos os quadros grava cada quadro renderizado a 30 fps constantes: se o app rodar abaixo de 30 fps, o vídeo sai mais rápido que o real, mas sem nenhum quadro perdido. A animação interna (osciladores, LFOs) segue o tempo do vídeo; a câmera continua ao vivo. Vale para a gravação WebM de fps constante; o método simples de reserva não tem este modo.</p>
+        <p class="hint">Todos os quadros grava cada quadro renderizado a 30 fps constantes. Se o app rodar abaixo disso, o vídeo sai mais rápido que o real, sem quadros perdidos. Vale só para a gravação de fps constante.</p>
         <details id="keybox"><summary>Atalhos de teclado (USB)</summary>
-          <p class="hint">Ligue o mapeamento, toque em qualquer botão do app e aperte a tecla desejada. Backspace remove o atalho do botão selecionado e Esc cancela. Os atalhos não funcionam enquanto você digita em um campo.</p>
+          <p class="hint">Ligue o mapeamento, toque em um botão e aperte a tecla. Backspace remove, Esc cancela. As abas navegam normalmente; use a lista para mapeá-las.</p>
           <div class="row"><button id="kmap" data-nomap>Mapear teclas: desligado</button><button id="kclear" data-nomap>Limpar todos</button></div>
           <div class="row"><select id="kall" class="cfgn" aria-label="Escolher um botão para mapear"></select></div>
           <p class="hint" id="klist"></p>
         </details>
         <details id="rngbox"><summary>Calibrar faixas dos sliders (avançado)</summary>
-          <p class="hint">Defina o mínimo e o máximo de cada slider para concentrar a faixa onde o efeito importa. As faixas ficam salvas no navegador e vão junto na exportação de presets.</p>
           <div id="rnglist"></div>
           <div class="row"><button id="rngreset" data-nomap>Restaurar faixas originais</button></div>
         </details>
         <h4 class="cfg">Configurações</h4>
         <div class="row"><button id="cexp">Exportar configurações</button><button id="cimp">Importar configurações</button><input type="file" id="cfile" accept="application/json,.json" hidden></div>
-        <p class="hint">Faixas dos sliders, atalhos de teclado, resolução e gravação ficam guardados à parte e nunca mudam ao carregar, salvar ou importar presets.</p>
+        <p class="hint">Faixas, atalhos, resolução e gravação ficam à parte e não mudam com presets.</p>
       </section>
-      <section data-pane="lfo"><p class="hint">Cada LFO move um parâmetro sozinho. Profundidade 0 desliga.</p><div class="grid" id="g_lfo"></div></section>
     </div>
   </div>
 </div>
@@ -168,11 +167,14 @@ const cv=$('#c'),msg=$('#msg'),ui=$('#ui');
 const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:true});
 if(!gl){msg.textContent='Este navegador não suporta WebGL.';throw 0}
 
+const DEFCFG={
+  ranges:{csharp:[0,6],rot:[-.002,.002],dself:[0,100],ox:[-.01,.01],oy:[-.01,.01],zoom:[.97,1.03],fxlens:[-.4,.4],cbri:[-.1,.1],hue:[-5,7]},
+  keys:{Space:'t:swap',BracketLeft:'bpip',KeyP:'t:pip',Semicolon:'t:sol',KeyL:'t:inv',KeyK:'t:re',KeyI:'t:fxneg',KeyO:'t:fxmono',Digit5:'clear'},
+  cfg:{recAll:0,mbps:30,res:{w:640,h:480}}
+};
 // ---- parâmetros ----
 const defs=[
- ['#','Fonte e mistura'],
- ['amt','Entrada na mistura',0,1,.01,.25],
- ['oscmix','Mistura A → B',0,1,.01,0],
+ ['#','Entradas'],
  ['oscfreq','Osc 1: frequência',1,12,.1,4],
  ['oscspd','Osc 1: velocidade',-4,4,.05,1],
  ['oscrot','Osc 1: ângulo',-3.1416,3.1416,.01,0],
@@ -181,13 +183,37 @@ const defs=[
  ['oscspd2','Osc 2: velocidade',-4,4,.05,1],
  ['oscrot2','Osc 2: ângulo',-3.1416,3.1416,.01,0],
  ['oscspin2','Osc 2: giro (rad/s)',-3,3,.01,0],
- ['key','Luma key (0 = off)',0,1,.01,0],
- ['edge','Bordas (Sobel)',0,1,.01,0],
- ['ctol','Tolerância do chroma',0,.5,.005,.15],
+ ['m1s','Mídia 1: escala',.1,4,.01,1],
+ ['m1x','Mídia 1: posição X',-1,1,.01,0],
+ ['m1y','Mídia 1: posição Y',-1,1,.01,0],
+ ['m2s','Mídia 2: escala',.1,4,.01,1],
+ ['m2x','Mídia 2: posição X',-1,1,.01,0],
+ ['m2y','Mídia 2: posição Y',-1,1,.01,0],
+ ['#','Mistura'],
+ ['amt','Entrada do mixer no feedback',0,1,.01,.08],
+ ['oscmix','Mistura A → B',0,1,.01,0],
  ['wsoft','Suavidade da cortina',.01,.4,.005,.01],
- ['#','Feedback'],
+ ['wrot','Transição: ângulo',-3.1416,3.1416,.01,0],
+ ['wspin','Transição: giro (rad/s)',-3,3,.01,0],
+ ['#','Chaves'],
+ ['key','Luma key (0 = off)',0,1,.01,0],
+ ['ctol','Tolerância do chroma',0,.5,.005,.15],
+ ['#','PiP'],
+ ['pipx','PiP: posição X',.1,.9,.01,.8],
+ ['pipy','PiP: posição Y',.1,.9,.01,.2],
+ ['pipsz','PiP: tamanho',.1,.6,.01,.3],
+ ['#','Efeitos digitais'],
+ ['fxmos','Mosaico',0,1,.01,0],
+ ['fxmulti','Multi (imagens por eixo)',1,4,1,1],
+ ['fxpaint','Paint',0,1,.01,0],
+ ['fxtrail','Trail',0,.97,.01,0],
+ ['fxstrobe','Strobe (quadros por captura)',1,30,1,1],
+ ['fxlens','Lente (barril ↔ pinça)',-1,1,.01,0],
+ ['fxblur','Desfoque',0,1,.01,0],
+ ['edge','Bordas (Sobel)',0,1,.01,0],
+ ['#','Enquadramento'],
  ['decay','Decaimento',.8,1,.001,.97],
- ['zoom','Zoom',.95,1.05,.001,1.02],
+ ['zoom','Zoom do feedback',.95,1.05,.001,1.02],
  ['rot','Rotação',-.1,.1,.001,.01],
  ['hue','Matiz',-.3,.3,.005,.02],
  ['ox','Deslocamento X',-.02,.02,.0005,0],
@@ -199,23 +225,22 @@ const defs=[
  ['dgrad','Displacement pelas bordas',0,8,.02,0],
  ['dflow','Fluxo ondulado',0,8,.02,0],
  ['dfreq','Frequência do fluxo',1,20,.5,6],
+ ['#','Lente'],
+ ['lsplit','Aberração RGB (deslocamento)',0,1,.01,0],
+ ['lca','Aberração cromática radial',0,1,.01,0],
+ ['lvig','Vinheta da lente',0,1,.01,0],
+ ['#','Wobble'],
+ ['wobamt','Wobble: intensidade',0,1,.01,0],
+ ['wobfreq','Wobble: frequência',1,60,.5,12],
+ ['wobspd','Wobble: velocidade',0,12,.1,2],
+ ['wobrnd','Wobble: aleatoriedade',0,1,.01,0],
+ ['wobjit','Tremor de câmera (por quadro)',0,1,.01,0],
  ['#','Loop analógico'],
  ['dif','Diferenciador (linhas finas)',0,4,.01,0],
  ['difr','Raio do diferenciador (px)',.5,8,.25,1.5],
  ['lgain','Ganho do loop',.5,2,.01,1],
  ['lcon','Contraste do loop',.5,8,.01,1],
  ['loff','Offset do loop',-.5,.5,.005,0],
- ['#','Mixer'],
- ['fxmos','Mosaico',0,1,.01,0],
- ['fxmulti','Multi (imagens por eixo)',1,4,1,1],
- ['fxpaint','Paint',0,1,.01,0],
- ['fxtrail','Trail',0,.97,.01,0],
- ['fxstrobe','Strobe (quadros por captura)',1,30,1,1],
- ['fxlens','Lente (barril ↔ pinça)',-1,1,.01,0],
- ['fxblur','Desfoque',0,1,.01,0],
- ['pipx','PiP: posição X',.1,.9,.01,.8],
- ['pipy','PiP: posição Y',.1,.9,.01,.2],
- ['pipsz','PiP: tamanho',.1,.6,.01,.3],
  ['#','Sinal NTSC'],
  ['comp','Composite (geral)',0,1,.01,.5],
  ['dotc','Dot crawl (croma vazando no brilho)',0,1,.01,1],
@@ -234,27 +259,26 @@ const defs=[
  ['ctemp','Temperatura de cor',-1,1,.01,0],
  ['cpers','Persistência do fósforo',0,.9,.01,0],
  ['csetup','Pedestal (setup 7,5 IRE)',0,1,.01,0],
+ ['cscan','Scanlines',0,1,.01,0],
+ ['clines','Linhas da tela',120,720,10,480],
  ['#','Áudio'],
  ['again','Ganho do áudio',.5,8,.05,2],
  ['#','Saída'],
- ['split','Aberração RGB',0,1,.01,0],
- ['wob','Wobble',0,1,.01,0],
  ['post','Posterizar',0,1,.01,0],
- ['scan','Scanlines',0,1,.01,0],
  ['noise','Ruído',0,1,.01,0],
  ['bloom','Glow',0,1,.01,0],
  ['bsize','Tamanho do glow',1,12,.5,4],
  ['rdisp','Rutt-Etra: relevo',0,1,.01,.5],
  ['rdens','Rutt-Etra: linhas',20,90,1,60],
 ];
-const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,dcanim:1,mixmode:0,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2};
+const P={mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const fmt=(v,s)=>(+v).toFixed(s>=1?0:Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9))));
-const HMAP={'Fonte e mistura':'fonte','Feedback':'feedback','Displacement':'disp','Loop analógico':'loop','Mixer':'mixer','Sinal NTSC':'sinal','CRT':'crt','Áudio':'audio','Saída':'saida'};
+const HMAP={'Entradas':'in','Mistura':'mix','Chaves':'key','PiP':'pip','Efeitos digitais':'fx','Enquadramento':'feed','Displacement':'disp','Lente':'lens','Wobble':'wob','Loop analógico':'loop','Sinal NTSC':'sinal','CRT':'crt','Áudio':'audio','Saída':'saida'};
 let cur_g;
 const DEFAULTS={},ORIG={};
 let RNG={};
-try{RNG=JSON.parse(localStorage.getItem('mixer.ranges')||'{}')}catch(e){}
+try{RNG=JSON.parse(localStorage.getItem('mixer.ranges')||'null')||JSON.parse(JSON.stringify(DEFCFG.ranges))}catch(e){RNG=JSON.parse(JSON.stringify(DEFCFG.ranges))}
 const hasSL=id=>Object.prototype.hasOwnProperty.call(SL,id);
 function persistRanges(){try{localStorage.setItem('mixer.ranges',JSON.stringify(RNG))}catch(e){}}
 function niceStep(x){const e=Math.pow(10,Math.floor(Math.log10(Math.max(x,1e-7)))),m=x/e;return(m>=5?5:m>=2?2:1)*e}
@@ -327,6 +351,9 @@ const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono
 const WIPE=['Fade','Cortina H','Cortina V','Radial','Quadrado','Losango','Triângulo','Estrela','Hexágono','Diagonal','Persiana H','Persiana V','Relógio','Porta H','Porta V','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Cruz','Espiral','Zigue-zague','Pontos','Persiana diagonal','Grade de quadrados','Coração','Estrela de 4 pontas','Estrela de 8 pontas','Flor','Engrenagem'];
 const SRCN=['Câmera 1','Oscilador 1','Oscilador 2','Mídia 1','Mídia 2','Câmera 2'];
 ['Crossfade','Aditivo','Máximo','Diferença'].forEach((n,i)=>$('#bmix').add(new Option(n,i)));
+['Preencher (corta)','Caber (inteira)','Esticar'].forEach((n,i)=>{$('#mfit1').add(new Option(n,i));$('#mfit2').add(new Option(n,i))});
+$('#mfit1').onchange=()=>{P.mfit1=+$('#mfit1').value};
+$('#mfit2').onchange=()=>{P.mfit2=+$('#mfit2').value};
 ['Arco-íris','Duas cores'].forEach((n,i)=>{$('#pal1').add(new Option(n,i));$('#pal2').add(new Option(n,i))});
 function toHex(a){return '#'+a.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('')}
 function fromHex(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)}
@@ -338,7 +365,7 @@ $('#bmix').onchange=()=>{P.mixmode=+$('#bmix').value};
 OSC.forEach((n,i)=>{$('#bosc').add(new Option(n,i));$('#bosc2').add(new Option(n,i))});
 WIPE.forEach((n,i)=>$('#bwipe').add(new Option(n,i)));
 SRCN.forEach((n,i)=>{$('#sA').add(new Option(n,i));$('#sB').add(new Option(n,i))});
-function labels(){$('#bosc').value=P.osc;$('#bosc2').value=P.osc2;$('#bwipe').value=P.wmode;$('#sA').value=P.srcA;$('#sB').value=P.srcB;$('#bmix').value=P.mixmode;$('#pal1').value=P.pal1;$('#pal2').value=P.pal2;setColors();$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm];$('#bpip').textContent='PiP: '+['Entrada B','Entrada A','Feedback'][P.pipsrc];$('#bmir').textContent='Espelho: '+['Off','Esq→Dir','Dir→Esq','Cima→Baixo','Baixo→Cima','Quadrantes'][P.fxmir]}
+function labels(){$('#bosc').value=P.osc;$('#bosc2').value=P.osc2;$('#bwipe').value=P.wmode;$('#sA').value=P.srcA;$('#sB').value=P.srcB;$('#bmix').value=P.mixmode;$('#mfit1').value=P.mfit1;$('#mfit2').value=P.mfit2;$('#pal1').value=P.pal1;$('#pal2').value=P.pal2;setColors();$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm];$('#bpip').textContent='PiP: '+['Entrada B','Entrada A','Feedback'][P.pipsrc];$('#bmir').textContent='Espelho: '+['Off','Esq→Dir','Dir→Esq','Cima→Baixo','Baixo→Cima','Quadrantes'][P.fxmir]}
 function sync(){document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!P[b.dataset.t]));labels()}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;P[k]=P[k]?0:1;sync();if(k==='r43')startCam()});
 const SHAPES=['Seno','Triângulo','Serra','Quadrada','Aleatório'];
@@ -447,6 +474,7 @@ const BUILT={
  'Áudio: batida':{amt:.3,decay:.96,zoom:1.01,hue:.02,aud:[{t:'zoom',b:'low',d:.6},{t:'hue',b:'mid',d:.4},{t:'@neg',b:'high',d:.9}]},
  'Respiração (LFO)':{amt:.25,decay:.97,zoom:1.02,hue:.03,lfo:[{t:'zoom',s:0,r:.12,d:.8},{t:'hue',s:1,r:.07,d:.6},{t:'rot',s:0,r:.2,d:.5}]},
 };
+Object.keys(BUILT).forEach(k=>{if(k!=='Limpo'&&BUILT[k].mixmode===undefined)BUILT[k].mixmode=0});
 let saved={};
 try{saved=JSON.parse(localStorage.getItem('mixer.presets')||'{}')}catch(e){}
 function persist(){try{localStorage.setItem('mixer.presets',JSON.stringify(saved))}catch(e){msg.textContent='Não foi possível salvar neste navegador.'}}
@@ -517,8 +545,8 @@ $('#pfile').onchange=async e=>{
 const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FB=HEAD+`
-uniform sampler2D cam,prev,media,media2,cam2;uniform vec2 cs,ts,fpx,ms,ms2,cs2;uniform vec3 ckey,o1a,o1b,o2a,o2b;
-uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself,dgrad,dflow,dfreq,dif,difr,lgain,lcon,loff,satm,wsoft,swap,pip,pipsrc,pipx,pipy,pipsz,srcA,srcB,osc2,oscfreq2,oscspd2,oscrot,oscspin,oscrot2,oscspin2,mixmode,pal1,pal2,mir2;
+uniform sampler2D cam,prev,media,media2,cam2;uniform vec2 cs,ts,fpx,ms,ms2,cs2,mo1,mo2;uniform vec3 ckey,o1a,o1b,o2a,o2b;
+uniform float t,ar,amt,decay,zoom,rot,hue,ox,oy,kal,key,kinv,mir,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,disp,dself,dgrad,dflow,dfreq,dif,difr,lgain,lcon,loff,satm,wsoft,swap,pip,pipsrc,pipx,pipy,pipsz,srcA,srcB,osc2,oscfreq2,oscspd2,oscrot,oscspin,oscrot2,oscspin2,mixmode,pal1,pal2,mir2,wrot,wspin,lsplit,lca,lvig,wobamt,wobfreq,wobspd,wobrnd,wobjit,fseed;
 const mat3 YIQ=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
 const mat3 RGB=mat3(1.,1.,1.,.956,-.272,-1.106,.621,-.647,1.703);
 vec3 hs(vec3 c,float a){float s=sin(a),co=cos(a);vec3 y=YIQ*c;y.yz=mat2(co,-s,s,co)*y.yz;return RGB*y;}
@@ -527,6 +555,8 @@ vec2 fold(vec2 p){
   vec2 d=(p-.5)*vec2(ar,1.);float a=atan(d.y,d.x),r=length(d),s=6.28318/kal;
   a=abs(mod(a,s)-s*.5);d=r*vec2(cos(a),sin(a));return d/vec2(ar,1.)+.5;
 }
+float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1.,0.)),f.x),mix(hh(i+vec2(0.,1.)),hh(i+vec2(1.,1.)),f.x),f.y);}
 float poly(vec2 d,float n){float an=atan(d.y,d.x),s=6.28318/n;return length(d)*cos(floor(.5+an/s)*s-an);}
 float star(vec2 d){return length(d)/(.45+.55*abs(cos(2.5*atan(d.y,d.x))));}
 float rayEdge(vec2 dr,vec2 a,vec2 b){
@@ -591,12 +621,17 @@ vec3 oscg(vec2 p0,float sh,float fq,float spd,float rt,float spn,float pal,vec3 
   if(pal>.5)return mix(cB,cA,sm);
   return (.5+.5*cos(6.28318*(a*.25+vec3(0.,.33,.67)+t*.03)))*sm;
 }
+vec3 mediaS(sampler2D tx,vec2 q,vec2 sc,vec2 mo){
+  vec2 u=(q-.5-mo)*sc+.5;
+  if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)return vec3(0.);
+  return texture2D(tx,u).rgb;
+}
 vec3 getSrc(float id,vec2 q){
   if(id<.5){vec2 cu=(q-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;return texture2D(cam,cu).rgb;}
   if(id<1.5)return oscg(q,osc,oscfreq,oscspd,oscrot,oscspin,pal1,o1a,o1b);
   if(id<2.5)return oscg(q,osc2,oscfreq2,oscspd2,oscrot2,oscspin2,pal2,o2a,o2b);
-  if(id<3.5)return texture2D(media,(q-.5)*ms+.5).rgb;
-  if(id<4.5)return texture2D(media2,(q-.5)*ms2+.5).rgb;
+  if(id<3.5)return mediaS(media,q,ms,mo1);
+  if(id<4.5)return mediaS(media2,q,ms2,mo2);
   vec2 c2=(q-.5)*cs2+.5;if(mir2>.5)c2.x=1.-c2.x;
   return texture2D(cam2,c2).rgb;
 }
@@ -605,8 +640,8 @@ float wpos(vec2 q,vec2 d){
   if(wmode<1.5)return q.x;
   if(wmode<2.5)return q.y;
   if(wmode<3.5)return length(d)/hd;
-  if(wmode<4.5)return max(abs(d.x)/ar,abs(d.y))*2.;
-  if(wmode<5.5)return abs(d.x)/ar+abs(d.y);
+  if(wmode<4.5)return max(abs(q.x-.5),abs(q.y-.5))*2.;
+  if(wmode<5.5)return abs(q.x-.5)+abs(q.y-.5);
   if(wmode<6.5)return poly(d,3.)/hd;
   if(wmode<7.5)return clamp(star(d)/(hd*1.6),0.,1.);
   if(wmode<8.5)return poly(d,6.)/hd;
@@ -620,7 +655,7 @@ float wpos(vec2 q,vec2 d){
   if(wmode<16.5)return length(d)*.577/(starRho(an,6.,.577)*hd);
   if(wmode<17.5)return poly(d,5.)/hd;
   if(wmode<18.5)return poly(d,8.)/hd;
-  if(wmode<19.5)return min(abs(d.x)/ar,abs(d.y))*2.;
+  if(wmode<19.5)return min(abs(q.x-.5),abs(q.y-.5))*2.;
   if(wmode<20.5)return fract(an/6.28318+length(d)/hd*2.);
   if(wmode<21.5)return .1+.8*q.x+.1*(abs(fract(q.y*6.)-.5)*4.-1.);
   if(wmode<22.5)return length(fract(vec2(q.x*ar,q.y)*6.)-.5)/.7071;
@@ -656,14 +691,28 @@ void main(){
   if(swap>.5){vec3 tmp=k;k=o;o=tmp;}
   float m=oscmix;
   if(wmode>.5){
-    float pos=wpos(q,d);
+    float wa=wrot+t*wspin,wc=cos(wa),wsn=sin(wa);
+    vec2 dr=mat2(wc,-wsn,wsn,wc)*d;
+    vec2 ex=.5*vec2(ar*abs(wc)+abs(wsn),ar*abs(wsn)+abs(wc));
+    float pos=wpos(dr/ex*.5+.5,dr);
     float e2=oscmix*(1.+2.*wsoft)-wsoft;m=1.-smoothstep(e2-wsoft,e2+wsoft,pos);
   }
   vec3 sc=mix(k,o,m);
   vec2 u=u0+dv(sc)*disp*.05+grad*dgrad*.02;
   u+=vec2(sin(q.y*dfreq*6.28318+t*.7),cos(q.x*dfreq*6.28318+t*.5))*dflow*.01;
   if(dself>0.)u+=dv(texture2D(prev,u0).rgb)*dself*.05;
-  vec3 f=texture2D(prev,u).rgb;
+  if(wobamt>0.||wobjit>0.){
+    vec2 wv=vec2(sin(q.y*wobfreq+t*wobspd),cos(q.x*wobfreq*.7+t*wobspd*.8));
+    vec2 nv=vec2(vn(q*wobfreq*.5+vec2(t*wobspd*.3,0.)),vn(q*wobfreq*.5+vec2(0.,t*wobspd*.3)+17.3))*2.-1.;
+    u+=mix(wv,nv,wobrnd)*wobamt*.02;
+    u+=(vec2(hh(vec2(fseed,1.7)),hh(vec2(fseed,5.3)))*2.-1.)*wobjit*.01;
+  }
+  vec3 f;
+  if(lca>0.||lsplit>0.){
+    vec2 cc=u-.5,sp=vec2(lsplit*.03,0.);
+    f=vec3(texture2D(prev,cc*(1.+lca*.03)+.5+sp).r,texture2D(prev,u).g,texture2D(prev,cc*(1.-lca*.03)+.5-sp).b);
+  }else f=texture2D(prev,u).rgb;
+  f*=1.-lvig*smoothstep(.25,.75,length(d)*1.5);
   if(dif>0.){
     vec2 of=vec2(1.,ar)*difr/960.;
     vec3 b=(texture2D(prev,u+vec2(of.x,0.)).rgb+texture2D(prev,u-vec2(of.x,0.)).rgb+texture2D(prev,u+vec2(0.,of.y)).rgb+texture2D(prev,u-vec2(0.,of.y)).rgb)*.25;
@@ -692,12 +741,10 @@ void main(){
 }`;
 const DS=HEAD+`
 uniform sampler2D tex;uniform vec2 res;
-uniform float t,split,wob,scan,noise,post,inv,sol,re,rdisp,rdens,bloom,bsize;
+uniform float t,noise,post,inv,sol,re,rdisp,rdens,bloom,bsize;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
   vec2 u=v;
-  u.x+=sin(v.y*40.+t*4.)*wob*.02;
-  u.y+=sin(v.x*7.+t*1.3)*wob*.01;
   vec3 c=vec3(0.);
   if(re>.5){
     float sp=1./rdens,y0=floor(u.y/sp)*sp;
@@ -709,8 +756,7 @@ void main(){
       c=max(c,s*(1.-smoothstep(0.,1.8*res.x/res.y/960.,dy))*1.3);
     }
   }else{
-    float d=split*.03;
-    c=vec3(texture2D(tex,u+vec2(d,0.)).r,texture2D(tex,u).g,texture2D(tex,u-vec2(d,0.)).b);
+    c=texture2D(tex,u).rgb;
   }
   if(bloom>0.){
     vec2 o=vec2(1.,res.x/res.y)*bsize/960.;vec3 g=vec3(0.);
@@ -720,7 +766,6 @@ void main(){
   if(sol>.5)c=mix(c,1.-c,step(.5,c));
   if(inv>.5)c=1.-c;
   if(post>0.){float n=mix(32.,3.,post);c=floor(c*n+.5)/n;}
-  c*=1.-scan*.6*(.5+.5*sin(v.y*480.*3.14159));
   c+=(h(v*res+t)-.5)*noise*.6;
   gl_FragColor=vec4(c,1.);
 }`;
@@ -815,7 +860,7 @@ void main(){
 // Controles de uma TV CRT: brilho, contraste, cor, tint, nitidez, gama, temperatura, persistência
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist;uniform vec2 res;
-uniform float cbri,ccon,csat,ctint,csharp,cgam,ctemp,cpers,csetup;
+uniform float cbri,ccon,csat,ctint,csharp,cgam,ctemp,cpers,csetup,cscan,clines;
 void main(){
   vec3 y=YIQ*texture2D(tex,v).rgb;
   if(csharp>0.){
@@ -830,6 +875,7 @@ void main(){
   vec3 c=max(RGB*vec3(y.x,iq),0.);
   c=pow(c,vec3(cgam/2.2));
   c*=vec3(1.+.12*ctemp,1.,1.-.12*ctemp);
+  c*=1.-cscan*.6*(.5+.5*cos(v.y*clines*6.28318));
   c=max(c,texture2D(hist,v).rgb*cpers);
   gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }`;
@@ -856,7 +902,7 @@ function tex(){
 }
 const camTex=tex();
 const CFG=(()=>{
-  let c={};try{c=JSON.parse(localStorage.getItem('mixer.cfg')||'{}')}catch(e){}
+  let c={};try{c=JSON.parse(localStorage.getItem('mixer.cfg')||'null')||DEFCFG.cfg}catch(e){c=DEFCFG.cfg}
   const mx=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048),ok=n=>Number.isFinite(n)&&n>=64&&n<=mx;
   return{recAll:c.recAll?1:0,mbps:(Number.isFinite(c.mbps)&&c.mbps>=1&&c.mbps<=200)?c.mbps:20,
     res:(c.res&&ok(c.res.w)&&ok(c.res.h))?{w:Math.round(c.res.w)&~1,h:Math.round(c.res.h)&~1}:null,max:mx};
@@ -952,7 +998,7 @@ tabsEl.addEventListener('keydown',e=>{
   showTab(nb.dataset.tab);nb.focus();e.preventDefault();
 });
 tabBtns.forEach(b=>b.onclick=()=>{if(tabsEl._moved){tabsEl._moved=false;return}showTab(b.dataset.tab)});
-showTab('fonte');
+showTab('mixer');
 
 // ---- gravação ----
 let mr=null,chunks=[],tmr=null,t0=0,mime='';
@@ -1147,7 +1193,7 @@ $('#cfile').onchange=async e=>{
 
 // ---- atalhos de teclado ----
 let KEYMAP={};
-try{KEYMAP=JSON.parse(localStorage.getItem('mixer.keys')||'{}')}catch(e){}
+try{KEYMAP=JSON.parse(localStorage.getItem('mixer.keys')||'null')||Object.assign({},DEFCFG.keys)}catch(e){KEYMAP=Object.assign({},DEFCFG.keys)}
 const okId=id=>typeof id==='string'&&/^[\w:-]+$/.test(id);
 const btnId=b=>b.id||(b.dataset.t?'t:'+b.dataset.t:b.dataset.tab?'tab:'+b.dataset.tab:'');
 const findBtn=id=>!okId(id)?null:id.startsWith('t:')?document.querySelector('[data-t="'+id.slice(2)+'"]'):id.startsWith('tab:')?document.querySelector('[data-tab="'+id.slice(4)+'"]'):document.getElementById(id);
@@ -1284,11 +1330,11 @@ function modulate(dt){
   E.kal=Math.round(E.kal);
   return E;
 }
-const FBK=['mixmode','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','disp','dself','dgrad','dflow','dfreq','dif','difr','lgain','lcon','loff','satm','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
-const DSK=['bloom','bsize','split','wob','scan','noise','post','inv','sol','re','rdisp','rdens'];
+const FBK=['wrot','wspin','lsplit','lca','lvig','wobamt','wobfreq','wobspd','wobrnd','wobjit','mixmode','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','disp','dself','dgrad','dflow','dfreq','dif','difr','lgain','lcon','loff','satm','amt','decay','zoom','rot','hue','ox','oy','kal','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const DSK=['bloom','bsize','noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['fxmos','fxmulti','fxpaint','fxtrail','fxneg','fxmono','fxmir','fxlens','fxblur','fxsepia'];
 const SGK=['comp','dotc','xcol','sigy','sn'],CHK=['sigc','cdel'];
-const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup'];
+const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup','cscan','clines'];
 function stage(p,dst,inTex,histTex,setup){
   gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);gl.useProgram(p);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,inTex);gl.uniform1i(L(p,'tex'),1);
@@ -1331,13 +1377,19 @@ function frame(ms){
     gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,out);gl.uniform1i(L(pf,'prev'),1);
     U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ts',1/lastW,1/lastH);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
     U(pf,'o1a',P.o1a[0],P.o1a[1],P.o1a[2]);U(pf,'o1b',P.o1b[0],P.o1b[1],P.o1b[2]);U(pf,'o2a',P.o2a[0],P.o2a[1],P.o2a[2]);U(pf,'o2b',P.o2b[0],P.o2b[1],P.o2b[2]);
-    U(pf,'t',t%1000);U(pf,'ar',ca);
+    U(pf,'t',t%1000);U(pf,'ar',ca);U(pf,'fseed',Math.random());
     gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,media[0].tex);gl.uniform1i(L(pf,'media'),3);
     gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,media[1].tex);gl.uniform1i(L(pf,'media2'),4);
     gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,cam2Tex);gl.uniform1i(L(pf,'cam2'),5);
     {const va2=(vid2.videoWidth&&vid2.videoHeight)?vid2.videoWidth/vid2.videoHeight:1;U(pf,'cs2',ca>va2?1:ca/va2,ca>va2?va2/ca:1);U(pf,'mir2',cam2Mir)}
-    {const a0=media[0].w/media[0].h,a1=media[1].w/media[1].h;
-     U(pf,'ms',ca>a0?1:ca/a0,ca>a0?a0/ca:1);U(pf,'ms2',ca>a1?1:ca/a1,ca>a1?a1/ca:1)}
+    for(let i=0;i<2;i++){
+      const m=media[i],a=m.w/m.h,n=i+1,fit=P['mfit'+n]|0,sc=Math.max(.05,E['m'+n+'s']);
+      let sx,sy;
+      if(fit===2){sx=1;sy=1}
+      else if(fit===1){sx=ca>a?ca/a:1;sy=ca>a?1:a/ca}
+      else{sx=ca>a?1:ca/a;sy=ca>a?a/ca:1}
+      U(pf,i?'ms2':'ms',sx/sc,sy/sc);U(pf,i?'mo2':'mo1',E['m'+n+'x']*.5,E['m'+n+'y']*.5);
+    }
     FBK.forEach(k=>U(pf,k,E[k]));
     gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
     mixOut=dst.t;mi=1-mi;
