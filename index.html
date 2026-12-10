@@ -336,7 +336,8 @@ const defs=[
  ['cpdiff','Persist. R↔B',-1,1,.01,0],
  ['crot','Rot. raster',-.1,.1,.001,0],
  ['cmask','Máscara RGB',0,1,.01,0],
- ['cmasksz','Tam. tríade (px)',1.5,12,.25,3],
+ ['cmaskj','Irreg. tamanho',0,1,.01,.25],
+ ['cmaskr','Irreg. rotação',0,1,.01,.25],
  ['#','Enquadr.'],
  ['zoom','Zoom',.95,1.05,.001,1.02],
  ['rot','Rotação',-.1,.1,.001,.01],
@@ -1079,7 +1080,7 @@ void main(){
 // Controles de uma TV CRT: brilho, contraste, cor, tint, nitidez, gama, temperatura, persistência
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist;uniform vec2 res;
-uniform float cmask,cmasksz,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cpers,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,cpdiff,crot;
+uniform float cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cpers,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,cpdiff,crot;
 void main(){
   float ar=res.x/res.y;
   vec2 uv=v;
@@ -1117,25 +1118,45 @@ void main(){
   }
   c*=1.-cscan*.6*(.5+.5*cos(v.y*clines*6.28318));
   if(cmask>0.){
-    vec2 fc=gl_FragCoord.xy;
-    vec3 sel;float cov=1.,gain=3.;
-    if(cmaskt<1.5){
-      float ph=fract(fc.x/cmasksz);
-      sel=vec3(step(ph,.3333),step(.3333,ph)*step(ph,.6667),step(.6667,ph));
-      if(cmaskt>.5){
-        float col=floor(fc.x/cmasksz),sy=fract(fc.y/(cmasksz*3.)+.5*mod(col,2.));
-        cov=step(.18,sy);gain=3.4;
+    vec3 acc=vec3(0.);
+    float gain=cmaskt>1.5?9.:(cmaskt>.5?4.9:4.2);
+    for(int ix=0;ix<3;ix++)for(int iy=0;iy<3;iy++){
+      vec2 fc=gl_FragCoord.xy+(vec2(float(ix),float(iy))-1.)/3.;
+      vec3 sel;float cov;
+      if(cmaskt<1.5){
+        float ch=cmaskt>.5?1.5:3.;
+        float col=floor(fc.x/3.);
+        float yy=fc.y+(cmaskt>.5?mod(col,2.)*ch*.5:0.);
+        float k=floor(mod(fc.x,3.));
+        vec2 cid=vec2(col*3.+k,floor(yy/ch));
+        vec2 p=vec2(mod(fc.x,3.)-k-.5,mod(yy,ch)-ch*.5);
+        float r1=h(cid),r2=h(cid+7.3),r3=h(cid+19.1);
+        float an=cmaskr*.35*(r2*2.-1.),ca2=cos(an),sa2=sin(an);
+        p=mat2(ca2,-sa2,sa2,ca2)*p;
+        vec2 hs=vec2(.3,ch*.5-.28)*(1.+cmaskj*.3*(r1*2.-1.));
+        float rr=min(hs.x,hs.y)*.5;
+        vec2 qd=abs(p)-hs+rr;
+        float d=length(max(qd,0.))+min(max(qd.x,qd.y),0.)-rr;
+        cov=(1.-smoothstep(-.3,.3,d))*(1.+cmaskj*.15*(r3*2.-1.));
+        sel=vec3(k<.5?1.:0.,(k>.5&&k<1.5)?1.:0.,k>1.5?1.:0.);
+      }else{
+        float rowh=2.6;
+        vec2 cell=vec2(fc.x/3.,fc.y/rowh);
+        float rowi=floor(cell.y);
+        cell.x+=mod(rowi,2.)*.5;
+        vec2 f=fract(cell);
+        float k=floor(f.x*3.);
+        vec2 cid=vec2(floor(cell.x)*3.+k,rowi);
+        float r1=h(cid),r2=h(cid+7.3),r3=h(cid+19.1);
+        vec2 dd=(f-vec2((k+.5)/3.,.5))*vec2(3.,rowh)+(vec2(r1,r2)-.5)*cmaskj*.3;
+        float rad=.45*(1.+cmaskj*.3*(r3*2.-1.));
+        cov=1.-smoothstep(rad-.25,rad+.25,length(dd));
+        sel=vec3(k<.5?1.:0.,(k>.5&&k<1.5)?1.:0.,k>1.5?1.:0.);
       }
-    }else{
-      vec2 cell=vec2(fc.x/cmasksz,fc.y/(cmasksz*.866));
-      cell.x+=mod(floor(cell.y),2.)*.5;
-      vec2 f=fract(cell);
-      float k=floor(f.x*3.);
-      sel=vec3(step(k,.5),step(.5,k)*step(k,1.5),step(1.5,k));
-      vec2 dd=(f-vec2((k+.5)/3.,.5))*vec2(3.,1.);
-      cov=1.-smoothstep(.38,.5,length(dd));gain=3.6;
+      acc+=sel*cov;
     }
-    c=mix(c,c*sel*cov*gain,cmask);
+    acc/=9.;
+    c=mix(c,c*acc*gain,cmask);
   }
   if(ilace>0.){float ln=mod(floor(v.y*clines),2.);if(abs(ln-fld)>.5)c=mix(c,texture2D(hist,v).rgb,ilace);}
   c=max(c,texture2D(hist,v).rgb*cpers*vec3(1.+cpdiff*.15,1.,1.-cpdiff*.4));
@@ -1748,7 +1769,7 @@ const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['fxmos','fxmulti','fxpaint','fxtrail','fxneg','fxmono','fxmir','fxsepia'];
 const SGK=['comp','dotc','xcol','sigy','sn'],CHK=['sigc','cdel'];
 const CAMK=['camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur'];
-const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','cpdiff','crot','cmask','cmasksz','cmaskt'];
+const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','cpdiff','crot','cmask','cmaskj','cmaskr','cmaskt'];
 function stage(p,dst,inTex,histTex,setup,name){
   qBegin(name);
   gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);gl.useProgram(p);
