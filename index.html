@@ -1974,10 +1974,6 @@ function stage(p,dst,inTex,histTex,setup,name){
 }
 let nextMs=0,dpos=0;
 function frame(ms){
-  if(!(cfr&&cfrAll)){
-    if(ms<nextMs-4){requestAnimationFrame(frame);return}
-    const per=1000/(P.hz30?29.97:59.94);nextMs=Math.max(nextMs+per,ms+per-4);
-  }
   const all=cfr&&cfrAll;
   if(ms<nextMs-4||(all&&(!enc||enc.encodeQueueSize>6))){requestAnimationFrame(frame);return}
   const per=1000/(all?recFps:P.hz30?29.97:59.94);nextMs=Math.max(nextMs+per,ms+per-4);
