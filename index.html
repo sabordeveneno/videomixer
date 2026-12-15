@@ -184,7 +184,8 @@ summary{cursor:pointer;color:var(--mut)}
       </section>
       <section data-pane="crt">
         <div class="row"><label class="sel">Perfil de tela <select id="dprof"></select></label><label class="sel">Padrão de teste <select id="tpat"></select></label><label class="sel">Campos <select id="fldo"></select></label></div>
-        <p class="hint" id="dbadge"></p><p class="hint" id="thint"></p>
+        <p class="hint" id="dbadge"></p>
+        <div class="row"><button data-t="sg_glass" aria-pressed="true">Vidro</button><button data-t="sg_mask" aria-pressed="true">Máscara</button><button data-t="sg_conv" aria-pressed="true">Convergência</button><button data-t="sg_glow" aria-pressed="true">Glow</button><button data-t="sg_pers" aria-pressed="true">Fósforo</button><button data-t="sg_ovs" aria-pressed="true">Overscan</button><button data-t="aalim" aria-pressed="true">Anti-moiré</button><button data-t="vcam" aria-pressed="false">Câmera filma a TV</button></div><p class="hint" id="thint"></p>
         <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button><button data-t="beam" aria-pressed="false">Feixe</button><button data-t="lin" aria-pressed="false">Luz linear</button><button id="maskauto">Pixels pela resolução</button><button data-t="hz30" aria-pressed="false">29,97 Hz</button><label class="sel">Máscara <select id="cmaskt"></select></label></div>
         <div class="grid" id="g_crt"></div>
         <h4 class="cfg">Sync e clamp</h4>
@@ -384,7 +385,8 @@ const defs=[
  ['cmask','Máscara RGB',0,1,.01,0],
  ['cmaskj','Irreg. tamanho',0,1,.01,.25],
  ['cmaskr','Irreg. rotação',0,1,.01,.25],
- ['cmaskn','Tríades (largura)',100,480,1,213],
+ ['cmaskn','Tríades (largura, estilizado)',100,480,1,213],
+ ['cpitch','Passo da máscara (mm, 0 = tríades)',0,1.5,.01,0],
  ['#','Sync'],
  ['sroll','Roll vertical',-1,1,.01,0],
  ['shold','Hold horizontal',-1,1,.01,0],
@@ -395,7 +397,7 @@ const defs=[
  ['cdiag','Tela (polegadas)',9,36,1,20],
  ['crad','Raio do vidro (cm, 0 = plano)',0,400,5,0],
  ['cdist','Distância do olho (cm)',30,300,5,100],
- ['cglassz','Zoom',.8,1.3,.01,1],
+ ['cglassz','Zoom (vista da tela)',.8,8,.01,1],
  ['cglassb','Escurec. bordas',0,1,.01,0],
  ['#','Energia'],
  ['psag','Queda de tensão',0,1,.01,0],
@@ -454,7 +456,7 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={hz30:0,lin:0,beam:0,rf:0,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:0,schain:2,sdec:0,fldo:0,tpat:0,cserr:0,cmaskt:0,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2,mfit1:1,mfit2:1};
+const P={hz30:0,lin:0,beam:0,rf:0,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:0,schain:2,sdec:0,fldo:0,tpat:0,sg_glass:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:0,cserr:0,cmaskt:0,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const fmt=(v,s)=>(+v).toFixed(s>=1?0:Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9))));
 const HMAP={'Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','CRT':'crt','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
@@ -805,13 +807,24 @@ const SPROF={
 'NTSC · RGB / componente':{sstd:0,schain:0,sdec:0,bwy:6,bwi:3,bwq:3,snr:80},
 'PAL-B/G · Composto (PAL-D)':{sstd:1,schain:2,sdec:0,bwy:3.6,bwi:1.3,bwq:1.3,snr:52},
 'PAL-B/G · S-Video':{sstd:1,schain:1,sdec:0,bwy:5,bwi:1.3,bwq:1.3,snr:60},
-'PAL-B/G · RF UHF':{sstd:1,schain:3,sdec:0,bwy:3.5,bwi:.8,bwq:.8,snr:40,ghost:.06}};
-const DB={beam:1,lin:1,cscan:1,csharp:0,cpure:0,cpdiff:0,crot:0,cpers:0,csat:1,ccon:1,cbri:0,ctint:0,ctemp:0,csetup:0,cglassz:1,psag:0,phum:0,sroll:0,shold:0,sjit:0,slum:0,clampd:0,lsplit:0,lca:0,cmaskr:.25,ilace:.5,clines:480};
+'PAL-B/G · RF UHF':{sstd:1,schain:3,sdec:0,bwy:3.5,bwi:.8,bwq:.8,snr:40,ghost:.06},
+'NTSC-M · Composto limpo (sutil)':{sstd:0,schain:2,sdec:1,bwy:4.5,bwi:1.3,bwq:.6,snr:60},
+'NTSC · S-VHS':{sstd:0,schain:1,sdec:0,bwy:4.5,bwi:.6,bwq:.5,snr:46},
+'PAL-B/G · Composto limpo (sutil)':{sstd:1,schain:2,sdec:0,bwy:4,bwi:1.3,bwq:1.3,snr:60},
+'PAL-B/G · SCART (RGB)':{sstd:1,schain:0,sdec:0,bwy:6,bwi:3,bwq:3,snr:80}};
+const DB={beam:1,lin:1,cscan:1,csharp:0,cpure:0,cpdiff:0,crot:0,cpers:0,csat:1,ccon:1,cbri:0,ctint:0,ctemp:0,csetup:0,cglassz:1,psag:0,phum:0,sroll:0,shold:0,sjit:0,slum:0,clampd:0,lsplit:0,lca:0,cmaskr:.25,ilace:.5,clines:480,cpitch:0,aalim:1,sg_glass:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1};
 const DPROF={
 'Monitor de vídeo profissional 20″ (aperture grille)':{cdiag:20,crad:300,cdist:100,covs:0,cconv:.3,cgam:2.4,cmask:.6,cmaskt:0,cmaskn:320,cmaskj:.1,ptau:1.5,cbloom:.08,cbsize:6,cglassb:.1},
 'TV de consumo 20″ (máscara de sombra, vidro esférico)':{cdiag:20,crad:150,cdist:100,covs:6,cconv:.8,cgam:2.3,cmask:.8,cmaskt:2,cmaskn:213,cmaskj:.25,ptau:2,cbloom:.2,cbsize:5,cglassb:.25},
 'TV Trinitron 27″ (aperture grille)':{cdiag:27,crad:250,cdist:130,covs:4,cconv:.4,cgam:2.4,cmask:.7,cmaskt:0,cmaskn:280,cmaskj:.1,ptau:1.5,cbloom:.15,cbsize:5,cglassb:.15},
-'TV antiga 13″ (anos 70–80, vidro curvo)':{cdiag:13,crad:80,cdist:80,covs:8,cconv:1.6,cgam:2.5,cmask:.9,cmaskt:2,cmaskn:190,cmaskj:.35,ptau:4,cbloom:.3,cbsize:5,cglassb:.4,cpure:.3,psag:.15}};
+'TV antiga 13″ (anos 70–80, vidro curvo)':{cdiag:13,crad:80,cdist:80,covs:8,cconv:1.6,cgam:2.5,cmask:.9,cmaskt:2,cmaskn:190,cmaskj:.35,ptau:4,cbloom:.3,cbsize:5,cglassb:.4,cpure:.3,psag:.15},
+'Sutil · scanlines e glow leves':{cdiag:20,crad:0,cdist:100,covs:0,cconv:0,cgam:2.4,cmask:0,ptau:1.5,cbloom:.08,cbsize:5,cglassb:0,cscan:.45},
+'Sutil · monitor quase plano':{cdiag:20,crad:400,cdist:100,covs:2,cconv:.15,cgam:2.4,cmask:.25,cmaskt:0,cmaskn:300,cmaskj:.1,ptau:1.5,cbloom:.06,cbsize:5,cglassb:.05,cscan:.6},
+'Sutil · TV de sala 21″ (tudo discreto)':{cdiag:21,crad:200,cdist:120,covs:4,cconv:.35,cgam:2.35,cmask:.35,cmaskt:2,cmaskn:213,cmaskj:.2,ptau:2,cbloom:.12,cbsize:5,cglassb:.12,cscan:.7},
+'Scanlines puras 240p (sem vidro/máscara)':{cdiag:20,crad:0,cdist:100,covs:0,cconv:0,cgam:2.4,cmask:0,ptau:1.5,cbloom:.05,cbsize:4,cglassb:0,cscan:.9,clines:240,ilace:0},
+'Arcade 25″ (slot mask, 15 kHz)':{cdiag:25,crad:200,cdist:110,covs:3,cconv:.5,cgam:2.4,cmask:.8,cmaskt:1,cmaskn:260,cmaskj:.15,ptau:1.5,cbloom:.2,cbsize:5,cglassb:.2,clines:240,ilace:0},
+'TV portátil 9″ (vidro bem curvo)':{cdiag:9,crad:50,cdist:50,covs:8,cconv:1.2,cgam:2.4,cmask:.85,cmaskt:2,cmaskn:150,cmaskj:.35,ptau:3,cbloom:.3,cbsize:6,cglassb:.45,cpure:.2},
+'Físico · TV 20″, passo 0,7 mm (máscara aparece com zoom)':{cdiag:20,crad:150,cdist:100,covs:6,cconv:.8,cgam:2.3,cmask:.9,cmaskt:2,cpitch:.7,cmaskj:.2,ptau:2,cbloom:.2,cbsize:5,cglassb:.25}};
 const CUR={s:null,d:null};
 function putProf(v){for(const k in v){if(hasSL(k))setSlider(k,v[k],true);else P[k]=v[k]}sync()}
 function badge(el,c){
@@ -1275,7 +1288,7 @@ void main(){
 // Controles de uma TV CRT: brilho, contraste, cor, tint, nitidez, gama, temperatura, persistência
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist;uniform vec2 res;
-uniform float cmaskn,beam,lin,psag,phum,crad,cdist,cdiag,cglassz,cglassb,ptau,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cpers,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,cpdiff,crot;
+uniform float cmaskn,beam,lin,psag,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ptau,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cpers,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,cpdiff,crot;
 float sph(vec2 X,float D,float R){float a=dot(X,X)+D*D,b=-2.*D*(D+R),c=D*D+2.*D*R;return(-b-sqrt(max(b*b-4.*a*c,0.)))/(2.*a);}
 void main(){
   float ar=res.x/res.y;
@@ -1348,21 +1361,22 @@ void main(){
     if(Ln)c+=max(g/16.-.02,0.)*cbloom*3.;else c+=max(g/16.-.15,0.)*cbloom*3.;
   }
   if(beam>.5){
-    float bd=fract(ry*clines)-.5;
+    float bd=fract(ry*clines)-.5,sf=aalim>.5?smoothstep(.8,2.,res.y*cglassz/(clines*(1.-covs*.01))):1.;
     vec3 ce=Ln?pow(clamp(c,0.,1.),vec3(1./cgam)):clamp(c,0.,1.);
-    if(Ln){vec3 bs=mix(vec3(.15),vec3(.45),sqrt(ce)),th=1.-2./(exp(.8486/bs)+1.);c*=mix(vec3(1.),exp(-.5*bd*bd/(bs*bs))/(bs*2.5066*th),cscan);}
-    else{vec3 bs=mix(vec3(.16),vec3(.55),sqrt(ce));c*=mix(vec3(1.),1.25*exp(-.5*bd*bd/(bs*bs)),cscan);}
+    if(Ln){vec3 bs=mix(vec3(.15),vec3(.45),sqrt(ce)),th=1.-2./(exp(.8486/bs)+1.);c*=mix(vec3(1.),exp(-.5*bd*bd/(bs*bs))/(bs*2.5066*th),cscan*sf);}
+    else{vec3 bs=mix(vec3(.16),vec3(.55),sqrt(ce));c*=mix(vec3(1.),1.25*exp(-.5*bd*bd/(bs*bs)),cscan*sf);}
   }else c*=1.-cscan*.6*(.5+.5*cos(ry*clines*6.28318));
   c*=1.-.92*vb;
   if(crad>0.||cglassz!=1.){vec2 ge=smoothstep(vec2(0.),vec2(.012),g)*(1.-smoothstep(vec2(.988),vec2(1.),g));c*=ge.x*ge.y;}
   c*=1.-cglassb*smoothstep(.5,1.1,length((g-.5)*2.));
   c*=1.-.6*sag;
   c*=1.+phum*.45*sin(6.28318*(ry*1.5-t*.25));
-  if(cmask>0.){
+  float mn=cpitch>0.?dmm.x/cpitch:cmaskn,mf=cmask*(aalim>.5?smoothstep(1.2,3.,res.x*cglassz/mn):1.);
+  if(mf>0.){
     vec3 acc=vec3(0.);
     float gain=cmaskt>1.5?9.:(cmaskt>.5?4.9:4.2);
     for(int ix=0;ix<3;ix++)for(int iy=0;iy<3;iy++){
-      vec2 fc=g*vec2(3.*cmaskn,3.*cmaskn/ar)+(vec2(float(ix),float(iy))-1.)*(cmaskn/(res.x*cglassz));
+      vec2 fc=g*vec2(3.*mn,3.*mn/ar)+(vec2(float(ix),float(iy))-1.)*(mn/(res.x*cglassz));
       vec3 sel;float cov;
       if(cmaskt<1.5){
         float ch=cmaskt>.5?1.5:3.;
@@ -1397,7 +1411,7 @@ void main(){
       acc+=sel*cov;
     }
     acc/=9.;
-    c=mix(c,c*acc*gain,cmask);
+    c=mix(c,c*acc*gain,mf);
   }
   vec3 hp=texture2D(hist,v).rgb;if(Ln)hp=pow(hp,vec3(2.2));
   if(ilace>0.){float ln=mod(floor(ry*clines),2.);if(abs(ln-fld)>.5)c=mix(c,hp,ilace);}
@@ -2081,7 +2095,7 @@ const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['fxmos','fxmulti','fxpaint','fxtrail','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['comp','dotc','xcol','bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','clines','sstd','schain','sdec'],CHK=[];
 const CAMK=['camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','shut','shutf','lin'];
-const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','cpdiff','crot','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','covs','ptau','cglassz','cglassb','beam','lin','cmaskn'];
+const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','cpdiff','crot','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ptau','cglassz','cglassb','beam','lin','cmaskn'];
 function perTime(E){
   if(!P.hz30)return;
   const d=E.decay;
@@ -2137,7 +2151,7 @@ function frame(ms){
       stage(pcam,D[dpos],out,out,()=>CAMK.forEach(k=>U(pcam,k,k==='camgain'?1:0)),'Atraso');
       feedSrc=D[(dpos+9-Math.min(dly,8))%9].t;
     }
-    {const LN=rt('Ln',1);stage(pln,LN,feedSrc,null,()=>{U(pln,'ar',W/H);U(pln,'fseed',Math.random());LNK.forEach(k=>U(pln,k,E[k]))},'Lente');feedSrc=LN.t}
+    {const LN=rt('Ln',1);stage(pln,LN,feedSrc,null,()=>{U(pln,'ar',W/H);U(pln,'fseed',Math.random());LNK.forEach(k=>U(pln,k,k==='zoom'&&P.vcam?1:E[k]))},'Lente');feedSrc=LN.t}
     if(E.fxblur>0||(P.camon&&(E.camgain!==1||E.camwb!==0||E.camlag>0||E.cambloom>0||E.camsmear>0||E.camnoise>0||E.camagc>0||E.shut>0))){
       const KC=rt('Kc',2),kd=KC[kci];
       stage(pcam,kd,feedSrc,KC[1-kci].t,()=>CAMK.forEach(k=>U(pcam,k,P.camon||k==='fxblur'||k==='lin'?E[k]:(k==='camgain'?1:0))),'Câmera');
@@ -2185,7 +2199,7 @@ function frame(ms){
   }
   if(P.crton){
     const CC=rt('C',2),cd=CC[ci];
-    stage(pcr,cd,o,CC[1-ci].t,()=>{CRK.forEach(k=>U(pcr,k,E[k]));U(pcr,'fdt',P.hz30?1/29.97:1/59.94)},'CRT');
+    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!P.sg_glass){X.crad=0;X.cglassb=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers){X.ptau=0;X.cpers=0}if(!P.sg_ovs)X.covs=0;if(P.vcam)X.cglassz*=E.zoom;CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',P.hz30?1/29.97:1/59.94)},'CRT');
     o=cd.t;ci=1-ci;
   }
   out=o;
