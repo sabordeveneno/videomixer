@@ -1402,8 +1402,8 @@ void main(){
   }else c*=1.-cscan*.6*(.5+.5*cos(ry*clines*6.28318));
   c*=1.-.92*vb;
   if(crad>0.||cglassz!=1.){vec2 pw=1.5/(res*cglassz);vec2 ge=smoothstep(vec2(0.),pw,g)*(1.-smoothstep(1.-pw,vec2(1.),g));c*=ge.x*ge.y;}
-  float rr=length((g-.5)*vec2(ar,1.)*2.)/length(vec2(ar,1.));
-  c*=exp(-cglassb*1.4*(1./max(gcs,.25)-1.))*(1.-cglassb*.35*smoothstep(.6,1.2,rr));
+  float grr=length((g-.5)*vec2(ar,1.)*2.)/length(vec2(ar,1.));
+  c*=exp(-cglassb*1.4*(1./max(gcs,.25)-1.))*(1.-cglassb*.35*smoothstep(.6,1.2,grr));
   if(ccorner>0.){float rd=ccorner*.01;vec2 qq=(v-.5)*vec2(ar,1.),hb=vec2(ar,1.)*.5-rd;float dd=length(max(abs(qq)-hb,0.))-rd;c*=1.-smoothstep(-1.2/res.y,1.2/res.y,dd);}
   c*=1.-.6*sag;
   c*=1.+phum*.45*sin(6.28318*(ry*1.5-t*.25));
