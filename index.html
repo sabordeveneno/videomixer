@@ -82,6 +82,7 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
   </div>
   <div id="ui">
     <div class="bar">
+      <button id="undo" title="Desfazer (Ctrl+Z)" disabled>↶</button><button id="redo" title="Refazer (Ctrl+Shift+Z ou Ctrl+Y)" disabled>↷</button>
       <button id="rec">Gravar</button>
       <button id="snap">Foto</button>
       <button id="clear">Limpar</button>
@@ -158,7 +159,7 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <h4 class="cfg">Entradas</h4>
         <div class="row"><label class="sel">A <select id="sA"></select></label><label class="sel">B <select id="sB"></select></label><button data-t="swap" aria-pressed="false">Trocar A/B</button></div>
         <h4 class="cfg">Mistura</h4>
-        <div class="row"><label class="sel">Modo <select id="bmix"></select></label></div>
+        <div class="row"><label class="sel">Modo <select id="bmix"></select></label><button data-t="llin" aria-pressed="false">Luz linear</button></div>
         <div class="grid" id="g_mix"></div>
         <h4 class="cfg">Transição</h4>
         <div class="row"><label class="sel">Forma <select id="bwipe"></select></label></div>
@@ -331,6 +332,7 @@ const defs=[
  ['#','Chaves'],
  ['key','Luma key',0,1,.01,0],
  ['ctol','Tol. chroma',0,.5,.005,.15],
+  ['despill','Despill',0,1,.01,.8],
  ['#','PiP'],
  ['pipx','Pos X',.1,.9,.01,.8],
  ['pipy','Pos Y',.1,.9,.01,.2],
@@ -462,7 +464,7 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={hz30:0,lin:0,beam:0,rf:0,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:0,schain:2,sdec:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:0,cserr:0,cmaskt:0,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2,mfit1:1,mfit2:1};
+const P={llin:1,hz30:0,lin:0,beam:0,rf:0,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:0,schain:2,sdec:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:0,cserr:0,cmaskt:0,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:0,srcB:1,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
@@ -1041,6 +1043,11 @@ float wpos(vec2 q,vec2 d){
 float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
 float lm(vec2 p){return luma(getSrc(srcA,p));}
 vec3 satf(vec3 x){return satm<.5?clamp(x,0.,1.):satm<1.5?abs(mod(x+1.,2.)-1.):fract(x);}
+uniform float llin;
+vec3 toL(vec3 c){return llin>.5?pow(max(c,0.),vec3(2.2)):c;}
+vec3 toG(vec3 c){return llin>.5?pow(max(c,0.),vec3(1./2.2)):c;}
+vec3 lmix(vec3 a,vec3 b,float x){return toG(mix(toL(a),toL(b),x));}
+uniform float despill;
 void main(){
   vec2 q=v;
   if(srconly>.5){gl_FragColor=vec4(getSrc(srcA,q),1.);return;}
@@ -1048,14 +1055,16 @@ void main(){
   vec3 k=getSrc(srcA,q);
   vec3 o=vec3(0.);
   if(oscmix>0.||chroma>.5||swap>.5)o=getSrc(srcB,q);
-  if(chroma>.5){float dd=length((YIQ*k).yz-(YIQ*ckey).yz);k=mix(o,k,smoothstep(ctol,ctol+.08,dd));}
+  if(chroma>.5){float dd=length((YIQ*k).yz-(YIQ*ckey).yz);vec3 fy=YIQ*k;vec2 kd=(YIQ*ckey).yz;kd/=max(length(kd),1e-4);
+    fy.yz-=kd*max(dot(fy.yz,kd),0.)*despill;
+    k=lmix(o,clamp(RGB*fy,0.,1.),smoothstep(ctol,ctol+.08,dd));}
   if(edge>0.){
     vec2 e=vec2(1.,ar)*1.5/960.;
     float p0=lm(q+e*vec2(-1.,-1.)),p1=lm(q+e*vec2(0.,-1.)),p2=lm(q+e*vec2(1.,-1.));
     float p3=lm(q+e*vec2(-1.,0.)),p5=lm(q+e*vec2(1.,0.));
     float p6=lm(q+e*vec2(-1.,1.)),p7=lm(q+e*vec2(0.,1.)),p8=lm(q+e*vec2(1.,1.));
     float gx=(p2+2.*p5+p8)-(p0+2.*p3+p6),gy=(p6+2.*p7+p8)-(p0+2.*p1+p2);
-    k=mix(k,vec3(clamp(length(vec2(gx,gy))*3.,0.,1.)),edge);
+    k=lmix(k,vec3(clamp(length(vec2(gx,gy))*3.,0.,1.)),edge);
   }
   if(swap>.5){vec3 tmp=k;k=o;o=tmp;}
   float m=oscmix;
@@ -1066,7 +1075,7 @@ void main(){
     float pos=wpos(dr/ex*.5+.5,dr);
     float e2=oscmix*(1.+2.*wsoft)-wsoft;m=1.-smoothstep(e2-wsoft,e2+wsoft,pos);
   }
-  vec3 sc=mix(k,o,m);
+  vec3 sc=lmix(k,o,m);
   vec2 u=v;
   vec3 f=texture2D(prev,u).rgb;
   if(dif>0.){
@@ -1079,10 +1088,15 @@ void main(){
   float l=luma(sc),g=1.;
   if(key>0.){g=smoothstep(key-.05,key+.05,l);if(kinv>.5)g=1.-g;}
   vec3 outc;
-  if(mixmode<.5)outc=mix(satf(f)*decay,sc,amt*g);
-  else if(mixmode<1.5)outc=satf(f*decay+sc*amt*g);
-  else if(mixmode<2.5)outc=satf(max(f*decay,sc*amt*g));
-  else outc=satf(abs(f*decay-sc*amt*g));
+  vec3 S=toL(sc);
+  if(mixmode<.5)outc=mix(toL(satf(f))*decay,S,amt*g);
+  else{
+    vec3 F=toL(f);if(llin>.5&&satm>.5)F=f;
+    if(mixmode<1.5)outc=satf(F*decay+S*amt*g);
+    else if(mixmode<2.5)outc=satf(max(F*decay,S*amt*g));
+    else outc=satf(abs(F*decay-S*amt*g));
+  }
+  outc=toG(outc);
   if(pip>.5){
     vec2 pd=(q-vec2(pipx,pipy))/pipsz;
     if(abs(pd.x)<.5&&abs(pd.y)<.5){
@@ -1132,6 +1146,10 @@ const FXS=HEAD+COMMON+`
 uniform sampler2D tex,hist;uniform vec2 res;
 uniform float dith;
 uniform float t,clkx,clks,clka,mcblk,mcrow,mcbit,csmix,cserr,fxmos,fxmulti,fxpaint,fxtrail,fxneg,fxmono,fxmir,fxsepia,dchr,dbits;
+uniform float llin;
+vec3 toL(vec3 c){return llin>.5?pow(max(c,0.),vec3(2.2)):c;}
+vec3 toG(vec3 c){return llin>.5?pow(max(c,0.),vec3(1./2.2)):c;}
+vec3 lmix(vec3 a,vec3 b,float x){return toG(mix(toL(a),toL(b),x));}
 void main(){
   vec2 u=v;
   float ep=floor(t*4.);
@@ -1193,19 +1211,20 @@ void main(){
     else if(cserr<3.5)e=vec3(yy,uu+.5,vv+.5);
     else if(cserr<4.5)e=vec3(yy+1.14*uu,yy-.395*vv-.581*uu,yy+2.03*vv);
     else e=fract(c*2.);
-    c=mix(c,clamp(e,0.,1.),csmix);
+    c=lmix(c,clamp(e,0.,1.),csmix);
   }
   if(fxpaint>0.){float n=mix(32.,3.,fxpaint);c=mix(vec3(luma(c)),c,1.+fxpaint);c=floor(clamp(c,0.,1.)*n+.5)/n;}
   if(fxmono>.5)c=vec3(luma(c));
   if(fxsepia>.5)c=vec3(luma(c))*vec3(1.2,1.,.8);
   if(fxneg>.5)c=1.-c;
-  if(fxtrail>0.)c=max(c,texture2D(hist,v).rgb*fxtrail);
+  if(fxtrail>0.)c=toG(max(toL(c),toL(texture2D(hist,v).rgb)*fxtrail));
   c+=dith*(h(gl_FragCoord.xy+fract(t)*97.)+h(gl_FragCoord.xy*1.37+fract(t)*53.+3.1)-1.)/255.;
   gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }`;
 // Sinal NTSC-M/PAL-B/G em unidades físicas: subportadora real, bandas em MHz, SNR em dB, atrasos em µs/ns
 const SGS=HEAD+COMMON+`
 uniform sampler2D tex;uniform vec2 res;
+uniform float stp,ns,fseq;
 uniform float t,fr,frn,comp,dotc,xcol,bwy,bwi,bwq,cdel,snr,clines,sube,subl,npul,ghost,ghostd,sstd,schain,sdec;
 float nA,wl,wc;
 float TA(){return sstd>.5?52.:52.6;}
@@ -1219,7 +1238,10 @@ float cn(vec2 uv,float sz,float sd){
 }
 float nz(vec2 u,float ln,float sd){return h(vec2(floor(u.x*580.)+t*61.7+sd*37.,ln*1.37+t*17.3+sd*11.))-.5;}
 float sv(float ln){return mod(ln,2.)<.5?1.:-1.;}
-float lph(float ln){return sstd>.5?.75*(ln+frn):.5*(ln+fr);}
+// fase por campo: NTSC avança .75 ciclo (sequência de 4), PAL .375 (de 8)
+float lph(float ln){return sstd>.5?.75*ln+.375*fseq:.5*ln+.75*fseq;}
+float en(float x){return x*.33+.45;}
+float de(float x){return (x-.45)/.33;}
 vec3 yc(vec2 u){vec3 c=texture2D(tex,u).rgb;if(sstd>.5){float y=luma(c);return vec3(y,.877*(c.r-y),.492*(c.b-y));}return YIQ*c;}
 float enc(vec2 u,float ln){
   vec3 s=yc(u);float ph=6.28318*(FS()*u.x*TA()+lph(ln));
@@ -1231,15 +1253,16 @@ float sig(vec2 u,float ln){
   if(ghost>0.)s=(s+ghost*.5*enc(u-vec2(ghostd/TA(),0.),ln))/(1.+ghost*.5);
   return s+nA*nz(u,ln,0.);
 }
+float S0(vec2 u){return de(texture2D(tex,u).r);}
 float dm(vec2 u,float ln,float k,bool comb){
   float ph=6.28318*(FS()*u.x*TA()*(1.+sube*.05)+lph(ln)+subl*.25*ln);
-  float s=sig(u,ln);
-  if(comb)s=.5*(s-sig(u-vec2(0.,1./clines),ln-1.));
-  return 2.*s*(k<.5?cos(ph):sin(ph));
+  float s=S0(u);
+  if(comb)s=.5*(s-S0(u-vec2(0.,1./clines)));
+  return s*(k<.5?cos(ph):sin(ph));
 }
 float ch(vec2 u,float ln,float k){
   float b=0.;
-  if(wc<.999||schain<1.5)b=(k<.5?yc(u).y:yc(u).z)+.7*nA*nz(u,ln,1.+k);
+  if(wc<.999||schain<1.5){vec4 p=texture2D(tex,u);b=.5*(de(k<.5?p.b:p.a)+.7*nA*nz(u,ln,1.+k));}
   if(schain<1.5||wc<=0.)return b;
   float c;
   if(sstd>.5){
@@ -1250,29 +1273,40 @@ float ch(vec2 u,float ln,float k){
 }
 float ys(vec2 u,float ln){
   float b=0.;
-  if(wl<.999||schain<1.5)b=yc(u).x+nA*nz(u,ln,0.);
+  if(wl<.999||schain<1.5)b=de(texture2D(tex,u).g)+nA*nz(u,ln,0.);
   if(schain<1.5||wl<=0.)return b;
-  float s=sig(u,ln);
-  if(sdec>.5&&sdec<1.5&&sstd<.5)s=.5*(s+sig(u-vec2(0.,1./clines),ln-1.));
-  else if(sdec>1.5)s=.5*(s+sig(u+vec2(.5/(FS()*TA()),0.),ln));
+  float s=S0(u);
+  if(sdec>.5&&sdec<1.5&&sstd<.5)s=.5*(s+S0(u-vec2(0.,1./clines)));
+  else if(sdec>1.5)s=.5*(s+S0(u+vec2(.5/(FS()*TA()),0.)));
   return mix(b,s,wl);
+}
+float fir(float x,float fc){
+  float a=6.28318*fc*x;
+  return (x==0.?1.:sin(a)/a)*(.54+.46*cos(3.14159*x/16.));
 }
 void main(){
   float ln=floor(v.y*clines);
   nA=pow(10.,-snr/20.)*3.46;wl=comp*dotc;wc=comp*xcol;
-  if(schain<.5&&nA<.0005&&npul<=0.&&cdel==0.){gl_FragColor=vec4(texture2D(tex,v).rgb,1.);return;}
-  float ox=1./res.x,ta=TA(),k=.1325*res.x/ta;
-  float sy=max(k/bwy,.3)*.6*ox,si=max(k/bwi,.3)*.6*ox,sq=max(k/bwq,.3)*.6*ox;
-  float Y=0.,a=0.,b=0.,S=0.;
-  vec2 cv=vec2(v.x-cdel*.001/ta,v.y);
-  for(int i=-5;i<=5;i++){
-    float x=float(i),w=exp(-.18*x*x);
-    Y+=w*ys(v+vec2(x*sy,0.),ln);
-    a+=w*ch(cv+vec2(x*si,0.),ln,0.);
-    b+=w*ch(cv+vec2(x*sq,0.),ln,1.);
+  float ta=TA();
+  if(stp<.5){
+    vec3 d=yc(v);
+    gl_FragColor=vec4(en(sig(v,ln)),en(d.x),en(d.y),en(d.z));return;
+  }
+  if(stp<1.5){
+    gl_FragColor=vec4(en(ys(v,ln)),en(ch(v,ln,0.)),en(ch(v,ln,1.)),1.);return;
+  }
+  float yl=(ln+.5)/clines,fs=ns/ta;
+  vec3 acc=vec3(0.),S=vec3(0.);
+  for(int i=-16;i<=16;i++){
+    float x=float(i);
+    vec3 w=vec3(fir(x,bwy/fs),fir(x,bwi/fs),fir(x,bwq/fs));
+    float px=v.x+x/ns;
+    acc.x+=w.x*de(texture2D(tex,vec2(px,yl)).r);
+    vec2 c=texture2D(tex,vec2(px-cdel*.001/ta,yl)).gb;
+    acc.y+=w.y*2.*de(c.x);acc.z+=w.z*2.*de(c.y);
     S+=w;
   }
-  vec3 o=vec3(Y,a,b)/S;
+  vec3 o=acc/S;
   if(npul>0.){
     float ep=floor(t*8.);
     float bd=v.y-fract(t*.17);
@@ -1968,6 +2002,30 @@ document.addEventListener('click',e=>{
   mapTarget=b;b.classList.add('maptarget');
   msg.textContent='Aperte a tecla para “'+btnLabel(b)+'” (Backspace remove, Esc cancela).';
 },true);
+const HIST={u:[],r:[],cur:null,down:false};
+const snapState=()=>JSON.stringify(KEYS.reduce((o,k)=>(o[k]=P[k],o),{}));
+function histButtons(){$('#undo').disabled=!HIST.u.length;$('#redo').disabled=!HIST.r.length}
+function histCommit(){
+  const s=snapState();if(s===HIST.cur)return;
+  if(HIST.cur!==null){HIST.u.push(HIST.cur);if(HIST.u.length>100)HIST.u.shift();HIST.r=[]}
+  HIST.cur=s;histButtons();
+}
+function histGo(from,to){
+  histCommit();if(!HIST[from].length)return;
+  HIST[to].push(HIST.cur);apply(JSON.parse(HIST[from].pop()));HIST.cur=snapState();histButtons();
+}
+$('#undo').onclick=()=>histGo('u','r');
+$('#redo').onclick=()=>histGo('r','u');
+addEventListener('pointerdown',()=>HIST.down=true,true);
+['pointerup','pointercancel','blur'].forEach(n=>addEventListener(n,()=>HIST.down=false,true));
+setInterval(()=>{if(!HIST.down)histCommit()},400);
+setTimeout(histCommit,0);
+addEventListener('keydown',e=>{
+  const c=(e.ctrlKey||e.metaKey)&&!e.altKey&&(e.code==='KeyZ'||e.code==='KeyY');
+  if(!c||e.target.matches('input[type=text],input[type=number],textarea'))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(e.code==='KeyY'||e.shiftKey)histGo('r','u');else histGo('u','r');
+});
 addEventListener('keydown',e=>{
   if(e.target.matches&&e.target.matches('input[type=text],input[type=number],textarea,select'))return;
   if(['ShiftLeft','ShiftRight','ControlLeft','ControlRight','AltLeft','AltRight','MetaLeft','MetaRight'].includes(e.code))return;
@@ -2205,9 +2263,9 @@ function modulate(dt){
   return E;
 }
 const LNK=['zoom','rot','ox','oy','tiltx','tilty','ccomp','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
-const FBK=['nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','amt','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const FBK=['llin','despill','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','amt','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
-const FXK=['fxmos','fxmulti','fxpaint','fxtrail','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
+const FXK=['llin','fxmos','fxmulti','fxpaint','fxtrail','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['comp','dotc','xcol','bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','clines','sstd','schain','sdec'];
 const CAMK=['camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','shut','shutf','lin'];
 const CRK=['cbri','ccon','csat','ctint','csharp','cgam','ctemp','cpers','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','cpdiff','crot','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','beam','lin','cmaskn'];
@@ -2222,14 +2280,28 @@ function perTime(E){
 }
 function stage(p,dst,inTex,histTex,setup,name){
   qBegin(name);
-  gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,W,H);gl.useProgram(p);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,dst.f);gl.viewport(0,0,dst.w||W,dst.h||H);gl.useProgram(p);
   gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,inTex);gl.uniform1i(L(p,'tex'),1);
   if(histTex){gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,histTex);gl.uniform1i(L(p,'hist'),2)}
   gl.uniform1i(L(p,'avt'),5);U(p,'dith',hpUsed?0:1);
-  U(p,'res',W,H);U(p,'t',p===pcr||p===pcam||p===pln?tt:tt%1000);U(p,'fr',P.dcanim?frameN%2:0);U(p,'fld',(frameN+(P.fldo|0))%2);U(p,'frn',P.dcanim?frameN%4:0);
+  U(p,'res',W,H);U(p,'t',p===pcr||p===pcam||p===pln?tt:tt%1000);U(p,'fr',P.dcanim?frameN%2:0);U(p,'fld',(frameN+(P.fldo|0))%2);U(p,'frn',P.dcanim?frameN%4:0);U(p,'fseq',P.dcanim?(frameN*(P.hz30?2:1))%8:0);
   setup();
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   qEnd();
+}
+function ntsc(o,E){
+  if(E.schain<.5&&E.snr>76.8&&E.npul<=0&&!E.cdel)return o;
+  const lines=Math.max(2,Math.round(E.clines)),n=E.sstd>.5?922:753,key=n+'x'+lines;
+  if(!T.N||T.N.key!==key){
+    if(T.N){T.N.forEach(r=>{gl.deleteTexture(r.t);gl.deleteFramebuffer(r.f)});fbo=fbo.filter(r=>!T.N.includes(r))}
+    gl.activeTexture(gl.TEXTURE7);
+    T.N=[0,1].map(()=>Object.assign(mkRT(n,lines),{w:n,h:lines}));T.N.key=key;
+  }
+  const out=rt('S',1);
+  [T.N[0],T.N[1],out].forEach((dst,i)=>{
+    stage(psg,dst,i?T.N[i-1].t:o,null,()=>{SGK.forEach(k=>U(psg,k,E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',i)},['Sinal enc','Sinal Y/C','Sinal FIR'][i]);
+  });
+  return out.t;
 }
 function avgPass(inTex,i){
   const A=T.AV[i];qBegin('Média');
@@ -2341,8 +2413,7 @@ function frame(ms){
   }
   if(P.tpat){const TP=rt('Tp',1);stage(ptp,TP,o,null,()=>{U(ptp,'tpat',P.tpat);U(ptp,'sstd',E.sstd)},'Teste');o=TP.t}
   if(P.sigon){
-    const S1=rt('S',1);
-    stage(psg,S1,o,null,()=>SGK.forEach(k=>U(psg,k,E[k])),'Sinal');o=S1.t;
+    o=ntsc(o,E);
   }
   if(P.crton){
     const CC=rt('C',2),cd=CC[ci];
