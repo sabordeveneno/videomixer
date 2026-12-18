@@ -200,7 +200,7 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <div class="row"><label class="sel">Perfil de tela <select id="dprof"></select></label><label class="sel">Padrão de teste <select id="tpat"></select></label><label class="sel">Campos <select id="fldo"></select></label></div>
         <p class="hint" id="dbadge"></p>
         <div class="row"><button data-t="sg_glass" aria-pressed="true">Vidro</button><button data-t="sg_mask" aria-pressed="true">Máscara</button><button data-t="sg_conv" aria-pressed="true">Convergência</button><button data-t="sg_glow" aria-pressed="true">Glow</button><button data-t="sg_pers" aria-pressed="true">Fósforo</button><button data-t="sg_ovs" aria-pressed="true">Overscan</button><button data-t="aalim" aria-pressed="true">Anti-moiré</button><button data-t="vcam" aria-pressed="false">Câmera filma a TV</button></div><p class="hint" id="thint"></p>
-        <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button><button data-t="beam" aria-pressed="false">Feixe</button><button data-t="lin" aria-pressed="false">Luz linear</button><button id="maskauto">Pixels pela resolução</button><button data-t="hz30" aria-pressed="false">29,97 Hz</button><label class="sel">Máscara <select id="cmaskt"></select></label></div>
+        <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button><button data-t="beam" aria-pressed="false">Feixe</button><button data-t="lin" aria-pressed="false">Luz linear</button><button id="maskauto">Pixels pela resolução</button><button data-t="hz30" aria-pressed="false">30 Hz</button><label class="sel">Máscara <select id="cmaskt"></select></label></div>
         <div class="grid" id="g_crt"></div>
         <h4 class="cfg">Sync e clamp</h4>
         <div class="grid" id="g_sync"></div>
@@ -255,9 +255,9 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <h4 class="cfg">Gravação</h4>
         <div class="row"><label class="sel">Modo <select id="recmode" class="cfgn"><option value="0">Tempo real</option><option value="1">Todos os quadros</option></select></label><label class="sel">Mbps <input id="mbps" class="cfgn" type="number" min="1" max="200" step="1" inputmode="numeric"></label></div>
         <div class="row"><label class="sel">Codec <select id="reccodec" class="cfgn"><option value="0">VP9 (qualidade)</option><option value="1">VP8 (mais rápido)</option><option value="2">Simples (fps variável)</option></select></label><label class="sel">Latência <select id="reclat" class="cfgn"><option value="1">Tempo real</option><option value="0">Qualidade</option></select></label></div>
-        <p class="hint">“Todos os quadros” grava cada passo da simulação na mesma taxa da visualização (59,94 ou 29,97 Hz), sem pular quadros. Se o aparelho não acompanhar, a gravação anda em câmera lenta na tela, mas o arquivo toca na velocidade certa.</p>
+        <p class="hint">“Todos os quadros” grava cada passo da simulação na mesma taxa da visualização (60 ou 30 Hz; 59,94 ou 29,97 com “NTSC fracionado”), sem pular quadros. Se o aparelho não acompanhar, a gravação anda em câmera lenta na tela, mas o arquivo toca na velocidade certa.</p>
         <h4 class="cfg">Desempenho</h4>
-        <div class="row"><label class="sel"><input type="checkbox" id="hpchk"> 16 bits</label><label class="sel" id="disklbl"><input type="checkbox" id="diskchk"> Gravar direto no disco</label><button id="bhud" aria-pressed="false">FPS e carga</button></div>
+        <div class="row"><label class="sel"><input type="checkbox" id="hpchk"> 16 bits</label><label class="sel"><input type="checkbox" id="fracchk"> NTSC fracionado (29,97/59,94)</label><label class="sel" id="disklbl"><input type="checkbox" id="diskchk"> Gravar direto no disco</label><button id="bhud" aria-pressed="false">FPS e carga</button></div>
         <p class="hint" id="hpinfo"></p>
         <details id="keybox"><summary>Atalhos de teclado (USB)</summary>
           <p class="hint">Ligue o mapeamento, toque em um botão e aperte a tecla. Backspace remove, Esc cancela. As abas navegam normalmente; use a lista para mapeá-las.</p>
@@ -1465,7 +1465,7 @@ void main(){
     float ln=floor(ry*clines);
     if(sroll!=0.){uv.y=fract(uv.y+t*sroll*.35);vb=1.-smoothstep(.025,.055,uv.y);}
     if(shold!=0.)uv.x=fract(uv.x+shold*.35*(v.y-.5)+t*shold*.06);
-    if(sjit>0.)uv.x+=(h(vec2(ln,floor(t*59.94)))-.5)*sjit*.04;
+    if(sjit>0.)uv.x+=(h(vec2(ln,floor(t*60.)))-.5)*sjit*.04;
     if(slum>0.){
       float al=0.;
       for(int i=0;i<8;i++)al+=luma(texture2D(tex,vec2((float(i)+.5)/8.,uv.y)).rgb);
@@ -1888,6 +1888,10 @@ function recMR(){
 
 // ---- WebM com framerate constante (WebCodecs + webm-muxer) ----
 const FPS=30;
+// taxa da simulação: 60/30 Hz exatos por padrão (mais simples na edição e no sync); fracionado NTSC é opcional
+let FRAC=0;try{FRAC=localStorage.getItem('mixer.frac')==='1'?1:0}catch(e){}
+function rate(){return P.hz30?(FRAC?30000/1001:30):(FRAC?60000/1001:60)}
+function hzLabel(){const b=document.querySelector('[data-t=hz30]');if(b)b.textContent=FRAC?'29,97 Hz':'30 Hz'}
 let recFps=30;
 let enc=null,wmux=null,wtgt=null,wfile=null,rec0=0,nWrit=0,cfrTmr=null,nChunks=0,swPref=false,cfrBad=false,cfrAll=0,simT=0,lastMs=0;
 function recDone(){clearInterval(cfrTmr);recBtn.setAttribute('aria-pressed',false);recBtn.textContent='Gravar'}
@@ -1910,7 +1914,7 @@ async function startCFR(){
       wfile=await fh.createWritable();
     }catch(e){if(e&&e.name==='AbortError')return false;wfile=null}
   }
-  recFps=CFG.recAll?(P.hz30?30000/1001:60000/1001):FPS;
+  recFps=CFG.recAll?rate():FPS;
   const w=W&~1,h=H&~1;let cfg=null,id='';
   const cands=CFG.codec===1?[['vp8','V_VP8']]:[['vp09.00.51.08','V_VP9'],['vp09.00.41.08','V_VP9'],['vp8','V_VP8']];
   outer:for(const [codec,mid] of cands){
@@ -2474,7 +2478,7 @@ function frame(ms){
   if(gl.isContextLost()){requestAnimationFrame(frame);return}
   const all=cfr&&cfrAll;
   if(ms<nextMs-4||(all&&(!enc||enc.encodeQueueSize>6))){requestAnimationFrame(frame);return}
-  const per=1000/(all?recFps:P.hz30?29.97:59.94);nextMs=Math.max(nextMs+per,ms+per-4);
+  const per=1000/(all?recFps:rate());nextMs=Math.max(nextMs+per,ms+per-4);
   const dtSim=all?1/recFps:Math.min(Math.max((ms-lastMs)/1000,0),.1);lastMs=ms;
   simT+=dtSim;const t=simT;tt=t;frameN++;resize();
   lastDt=Math.min(.1,Math.max(.004,dtSim));
@@ -2550,6 +2554,8 @@ function frame(ms){
 }
 requestAnimationFrame(frame);
 
+$('#fracchk').checked=!!FRAC;hzLabel();
+$('#fracchk').onchange=()=>{FRAC=$('#fracchk').checked?1:0;try{localStorage.setItem('mixer.frac',FRAC)}catch(e){}hzLabel()};
 // ---- sincronização por arquivo hospedado (mixer-data.json) ----
 const SYNC=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('mixer.sync')||'{}')||{}}catch(e){}
   return{url:typeof o.url==='string'&&o.url?o.url:'mixer-data.json',tok:typeof o.tok==='string'?o.tok:'',auto:o.auto===0?0:1,stamp:+o.stamp||0,canPut:o.canPut?1:0}})();
@@ -2572,7 +2578,7 @@ async function syGet(){
   const j=await r.json();if(!j||j.app!=='mixer-video'||j.kind!=='all')throw new Error('arquivo inválido');return j;
 }
 async function syPull(force,quiet){
-  if(syBusy)return;syBusy=true;
+  if(syBusy||(quiet&&location.protocol==='file:'))return;syBusy=true;
   try{
     const j=await syGet();
     if(!force&&!(j.updated>SYNC.stamp)){if(!quiet)syStat('Já está atualizado ('+new Date(SYNC.stamp).toLocaleString()+').');return}
