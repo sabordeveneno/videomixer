@@ -26,6 +26,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit
 :root{--card:#2b2b2b}:root[data-theme=light]{--card:#f1f1f1}
 .sec{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 10px 8px;margin:0 0 10px;box-shadow:0 1px 0 rgba(0,0,0,.25)}
 .sec>h4.cfg{margin:8px 0 6px}.sec>h4.cfg.closed{margin-bottom:2px;border-bottom-color:transparent}
+.grid.kgrid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px 6px}
+.kn{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
+.kn .knob{width:46px;height:46px;touch-action:none;cursor:ns-resize;border-radius:50%;order:0;flex:none}
+.kn .knob:focus-visible,.kn:focus-within .knob{outline:2px solid var(--acc);outline-offset:1px}
+.grid .kn label{order:1;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:normal;overflow:visible;font-size:11px;line-height:1.15;width:100%}
+.grid .kn label span{margin:2px 0 0;float:none;color:var(--fg);font-variant-numeric:tabular-nums}
+.kn label>button{position:absolute;top:-2px;right:0;padding:0 3px;min-height:18px;line-height:1}
+.kn input[type=range]{position:absolute;left:50%;top:0;width:1px;height:1px;opacity:0;pointer-events:none}
+.knob .kt{stroke:var(--line)}.knob .kv{stroke:var(--acc)}.knob .kb{fill:var(--btn);stroke:var(--line)}.knob .ki{stroke:var(--fg)}
 .panes{flex:1;overflow-y:auto;padding:8px 10px}
 .row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 .hint{color:var(--mut);font-size:12px;margin:0 0 8px}
@@ -263,6 +272,12 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <h4 class="cfg">Configurações</h4>
         <div class="row"><button id="cexp">Exportar configurações</button><button id="cimp">Importar configurações</button><input type="file" id="cfile" accept="application/json,.json" hidden></div>
         <p class="hint">Faixas, atalhos, favoritos, resolução e gravação ficam à parte e não mudam com presets.</p>
+        <h4 class="cfg">Sincronização (PC ↔ celular)</h4>
+        <p class="hint">Presets, atalhos, favoritos, faixas e aparência são lidos de um arquivo hospedado junto da página e, se o servidor aceitar gravação, enviados de volta sozinhos. Resolução, gravação e precisão não sincronizam: cada aparelho tem a sua.</p>
+        <div class="row"><input type="text" id="syurl" placeholder="mixer-data.json" aria-label="Arquivo de dados"><input type="text" id="sytok" placeholder="senha (opcional)" aria-label="Senha do servidor"></div>
+        <div class="row"><button id="sypull">Buscar do servidor</button><button id="sypush">Enviar ao servidor</button><button id="sydl">Baixar arquivo</button></div>
+        <div class="row"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="syauto"> Enviar automaticamente após mudanças</label></div>
+        <p class="hint" id="systat"></p>
       </section>
     </div>
   </div>
@@ -569,6 +584,38 @@ function syncFavs(){
   }
 }
 setInterval(syncFavs,120);
+// knobs: o <input type=range> continua sendo a fonte de verdade (P, favoritos, faixas); o knob só o espelha e o controla
+const KNOBS=[],KEEPSL=new Set(['amt','oscmix']),KA0=-2.356,KA1=2.356;
+function kpath(a0,a1,r){if(Math.abs(a1-a0)<.004)return'';const p=a=>[(20+r*Math.sin(a)).toFixed(2),(20-r*Math.cos(a)).toFixed(2)],q=p(a0),e=p(a1);return'M'+q[0]+' '+q[1]+'A'+r+' '+r+' 0 '+(Math.abs(a1-a0)>Math.PI?1:0)+' '+(a1>a0?1:0)+' '+e[0]+' '+e[1]}
+function makeKnob(w,id,inp){
+  w.classList.add('kn');
+  const k=document.createElement('div');k.className='knob';k.setAttribute('aria-hidden','true');
+  k.innerHTML='<svg viewBox="0 0 40 40" width="100%" height="100%"><path class="kt" d="'+kpath(KA0,KA1,16)+'" fill="none" stroke-width="3" stroke-linecap="round"/><path class="kv" fill="none" stroke-width="3" stroke-linecap="round"/><circle class="kb" cx="20" cy="20" r="11" stroke-width="1"/><line class="ki" x1="20" y1="20" x2="20" y2="11.5" stroke-width="2" stroke-linecap="round"/></svg>';
+  w.insertBefore(k,w.firstChild);
+  const kv=k.querySelector('.kv'),ki=k.querySelector('.ki');let key='';
+  const draw=()=>{
+    const mn=+inp.min,mx=+inp.max,v=+inp.value,kk=mn+'|'+mx+'|'+v;if(kk===key)return;key=kk;
+    const a=KA0+(v-mn)/Math.max(mx-mn,1e-9)*(KA1-KA0),z=mn<0&&mx>0?KA0+(0-mn)/(mx-mn)*(KA1-KA0):KA0;
+    kv.setAttribute('d',kpath(z,a,16));ki.setAttribute('transform','rotate('+(a*57.2958).toFixed(1)+' 20 20)');
+  };
+  const set=v=>{
+    const mn=+inp.min,mx=+inp.max,st=+inp.step||0;
+    if(st>0)v=mn+Math.round((v-mn)/st)*st;
+    v=Math.min(mx,Math.max(mn,v));if(v===+inp.value)return;
+    inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}));draw();
+  };
+  let drag=null;
+  k.addEventListener('pointerdown',e=>{e.preventDefault();k.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,v:+inp.value};inp.focus({preventScroll:true})});
+  k.addEventListener('pointermove',e=>{
+    if(!drag)return;
+    const mn=+inp.min,mx=+inp.max,sens=e.shiftKey?900:200;
+    set(drag.v+((e.clientX-drag.x)-(e.clientY-drag.y))/sens*(mx-mn));
+  });
+  ['pointerup','pointercancel'].forEach(n=>k.addEventListener(n,()=>{drag=null}));
+  dblReset(k,()=>setSlider(id,DEFAULTS[id]));
+  KNOBS.push({k,draw});draw();
+}
+setInterval(()=>{for(const o of KNOBS)if(o.k.offsetParent)o.draw()},100);
 defs.forEach(d=>{
   if(d[0]==='#'){cur_head=d[1];cur_g=$('#g_'+HMAP[d[1]]);return}
   const [id,name,min,max,step,v]=d;P[id]=v;DEFAULTS[id]=v;ORIG[id]={min,max,step};NAMES[id]=name;GRP[id]=cur_head;DEFMETA.push({id,name,grp:cur_head,tab:TABOF[cur_head]||''});
@@ -581,7 +628,9 @@ defs.forEach(d=>{
   inp.oninput=()=>{P[id]=+inp.value;out.textContent=fmt(inp.value,SL[id].step)};
   makeEditable(out,val=>setSlider(id,val,true));
   dblReset(inp,()=>setSlider(id,DEFAULTS[id]));
+  if(KEEPSL.has(id))w.style.gridColumn='1/-1';else makeKnob(w,id,inp);
 });
+document.querySelectorAll('.grid').forEach(g=>{if(g.querySelector('.kn'))g.classList.add('kgrid')});
 FAVS=FAVS.filter(hasSL);FAVS.forEach(addFavCopy);paintStars();favHint();
 for(const id of Object.keys(RNG)){const r=RNG[id];if(hasSL(id)&&Array.isArray(r)&&r.length===2&&r.every(Number.isFinite)&&r[0]<r[1])applyRange(id,r[0],r[1],false)}
 $('#rngbox').addEventListener('toggle',()=>{
@@ -2500,6 +2549,65 @@ function frame(ms){
   capture();requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// ---- sincronização por arquivo hospedado (mixer-data.json) ----
+const SYNC=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('mixer.sync')||'{}')||{}}catch(e){}
+  return{url:typeof o.url==='string'&&o.url?o.url:'mixer-data.json',tok:typeof o.tok==='string'?o.tok:'',auto:o.auto===0?0:1,stamp:+o.stamp||0,canPut:o.canPut?1:0}})();
+let syApplying=false,syTimer=0,syBusy=false;
+const saveSync=()=>{try{localStorage.setItem('mixer.sync',JSON.stringify(SYNC))}catch(e){}};
+const syStat=t=>{$('#systat').textContent=t};
+const syURL=()=>new URL(SYNC.url,location.href).href;
+function syPack(){return{app:'mixer-video',kind:'all',version:1,updated:Date.now(),presets:saved,
+  config:{app:'mixer-video',kind:'config',version:1,ranges:RNG,keys:KEYMAP,favs:FAVS,ui:UIP,cfg:{recAll:CFG.recAll,mbps:CFG.mbps,codec:CFG.codec,lat:CFG.lat}}}}
+async function syApply(j){
+  syApplying=true;
+  try{
+    await $('#pfile').onchange({target:{files:[new Blob([JSON.stringify({presets:j.presets||{}})])],value:''}});
+    await $('#cfile').onchange({target:{files:[new Blob([JSON.stringify(j.config||{})])],value:''}});
+  }finally{syApplying=false}
+}
+async function syGet(){
+  const r=await fetch(syURL()+(SYNC.url.includes('?')?'&':'?')+'_='+Date.now(),{cache:'no-store',headers:SYNC.tok?{Authorization:'Bearer '+SYNC.tok}:{}});
+  if(!r.ok)throw new Error('HTTP '+r.status);
+  const j=await r.json();if(!j||j.app!=='mixer-video'||j.kind!=='all')throw new Error('arquivo inválido');return j;
+}
+async function syPull(force,quiet){
+  if(syBusy)return;syBusy=true;
+  try{
+    const j=await syGet();
+    if(!force&&!(j.updated>SYNC.stamp)){if(!quiet)syStat('Já está atualizado ('+new Date(SYNC.stamp).toLocaleString()+').');return}
+    await syApply(j);SYNC.stamp=j.updated;saveSync();
+    syStat('Atualizado do servidor em '+new Date().toLocaleTimeString()+'.');msg.textContent='Sincronizado.';setTimeout(()=>msg.textContent='',2500);
+  }catch(e){if(!quiet)syStat('Não foi possível ler '+SYNC.url+': '+e.message+'.')}
+  finally{syBusy=false}
+}
+async function syPush(){
+  if(syBusy)return;
+  try{await syPull(false,true)}catch(e){}
+  syBusy=true;
+  try{
+    const p=syPack();
+    const r=await fetch(syURL(),{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},SYNC.tok?{Authorization:'Bearer '+SYNC.tok}:{}),body:JSON.stringify(p)});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    SYNC.stamp=p.updated;SYNC.canPut=1;saveSync();syStat('Enviado ao servidor em '+new Date().toLocaleTimeString()+'.');
+  }catch(e){
+    SYNC.canPut=0;saveSync();
+    syStat('Este servidor não aceitou gravação ('+e.message+'). Use "Baixar arquivo" e coloque-o na mesma pasta da página, ou rode o server.py.');
+  }finally{syBusy=false}
+}
+function syTouch(){if(syApplying||!SYNC.auto||!SYNC.canPut)return;clearTimeout(syTimer);syTimer=setTimeout(syPush,2500)}
+[['persist'],['saveKeys'],['saveFavs'],['persistRanges'],['saveCfg'],['saveUI']].forEach(([n])=>{
+  try{const f=eval(n);eval(n+'=function(){const r=f.apply(this,arguments);syTouch();return r}')}catch(e){}
+});
+$('#syurl').value=SYNC.url;$('#sytok').value=SYNC.tok;$('#syauto').checked=!!SYNC.auto;
+$('#syurl').onchange=()=>{SYNC.url=$('#syurl').value.trim()||'mixer-data.json';SYNC.stamp=0;SYNC.canPut=0;saveSync()};
+$('#sytok').onchange=()=>{SYNC.tok=$('#sytok').value;saveSync()};
+$('#syauto').onchange=()=>{SYNC.auto=$('#syauto').checked?1:0;saveSync()};
+$('#sypull').onclick=()=>syPull(true,false);
+$('#sypush').onclick=syPush;
+$('#sydl').onclick=()=>{const u=URL.createObjectURL(new Blob([JSON.stringify(syPack(),null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download='mixer-data.json';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000)};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syPull(false,true)});
+syPull(false,true);
 </script>
 </body>
 </html>
