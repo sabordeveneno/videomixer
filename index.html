@@ -81,6 +81,19 @@ summary{cursor:pointer;color:var(--mut)}
 @media(orientation:landscape) and (min-width:640px){#app{flex-direction:row}#stage{width:auto;height:100%;max-height:none;max-width:62%}#ui{border-top:0;border-left:1px solid var(--line);min-width:300px}}
 .okb{color:#7ddc7d}.wb{color:var(--star)}
 h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h4.cfg.fold.closed::before{content:"▸ "}.fc{display:none!important}
+/* interface enxuta */
+#plist{flex:1}
+.tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.tabs button{padding-left:0;padding-right:0;font-size:11.5px}
+.row{gap:3px;margin-bottom:4px}
+.row.btns,.row.sels{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));align-items:end}
+.row.btns button{min-width:0;min-height:26px;padding:2px;font-size:11px;line-height:1.1}
+.sels>*{min-width:0}
+.sels .sel{flex-direction:column;align-items:stretch;gap:1px;font-size:11px}
+.sels select,.sels input[type=color]{width:100%;min-width:0;box-sizing:border-box}
+.sels button{min-width:0;font-size:11px}
+.hint{font-size:11px;margin-bottom:6px}
+.sec{padding:0 8px 6px;margin-bottom:6px}.sec>h4.cfg{margin:6px 0 4px}
 </style>
 </head>
 <body>
@@ -115,18 +128,19 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
     </div>
     <div class="panes">
       <section data-pane="presets">
-        <div class="row"><select id="plist" aria-label="Presets"></select><button id="pload">Carregar</button><button id="pdel">Apagar</button><button id="pdef">Padrão</button></div>
-        <div class="row"><input type="text" id="pname" placeholder="Nome do preset" maxlength="30"><button id="psave">Salvar atual</button></div>
-        <p class="hint">“Meus presets” guarda as suas configurações: ajuste os controles, dê um nome e use “Salvar atual”.</p>
-        <div class="row"><button id="pexp">Exportar presets</button><button id="pimp">Importar presets</button><input type="file" id="pfile" accept="application/json,.json" hidden></div>
+        <div class="row"><select id="plist" aria-label="Presets"></select></div>
+        <div class="row"><button id="pload">Carregar</button><button id="pdel">Apagar</button><button id="pexp">Exportar</button><button id="pimp">Importar</button><input type="file" id="pfile" accept="application/json,.json" hidden></div>
+        <div class="row"><input type="text" id="pname" placeholder="Nome do preset" maxlength="30"><button id="psave">Salvar</button></div>
+        <h4 class="cfg">Recomeçar</h4>
+        <div class="row"><button id="pdef">Zerar tudo</button></div>
       </section>
       <section data-pane="fav">
-        <p class="hint" id="favhint">Toque na estrela ao lado de um parâmetro para ele aparecer aqui.</p>
+        <p class="hint" id="favhint">Marque ★ num parâmetro.</p>
         <div class="grid" id="g_fav"></div>
       </section>
       <section data-pane="src">
         <h4 class="cfg">Câmera</h4>
-        <div class="row"><button id="cam">Ativar câmera</button><button id="flip">Trocar câmera</button><button data-t="mir" aria-pressed="false">Espelhar</button></div>
+        <div class="row"><button id="cam">Ativar câmera</button><button id="flip">Virar</button><button data-t="mir" aria-pressed="false">Espelhar</button></div>
         <h4 class="cfg">Osciladores</h4>
         <div class="cols">
           <div class="col">
@@ -170,15 +184,15 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
       </section>
       <section data-pane="mixer">
         <h4 class="cfg">Entradas</h4>
-        <div class="row"><label class="sel">A <select id="sA"></select></label><label class="sel">B <select id="sB"></select></label><button data-t="swap" aria-pressed="false">Trocar A/B</button></div>
+        <div class="row"><label class="sel">A <select id="sA"></select></label><label class="sel">B <select id="sB"></select></label><button data-t="swap" aria-pressed="false">A⇄B</button></div>
         <h4 class="cfg">Mistura</h4>
-        <div class="row"><label class="sel">Modo do feedback <select id="bmix"></select></label><button data-t="llin" aria-pressed="false">Luz linear</button><label class="sel">Origem do feedback <select id="fbmode"></select></label></div>
+        <div class="row"><label class="sel">Modo fb <select id="bmix"></select></label><button data-t="llin" aria-pressed="false">Luz linear</button><label class="sel">Origem fb <select id="fbmode"></select></label></div>
         <div class="grid" id="g_mix"></div>
         <h4 class="cfg">Transição</h4>
         <div class="row"><label class="sel">Forma <select id="bwipe"></select></label></div>
         <div class="grid" id="g_tr"></div>
         <h4 class="cfg">Chaves</h4>
-        <div class="row"><button data-t="chroma" aria-pressed="false">Chroma key</button><button id="pick">Pegar cor</button><button data-t="kinv" aria-pressed="false">Inverter luma</button></div>
+        <div class="row"><button data-t="chroma" aria-pressed="false">Chroma key</button><button id="pick">Pegar cor</button><button data-t="kinv" aria-pressed="false">Inv. luma</button></div>
         <div class="grid" id="g_key"></div>
         <h4 class="cfg">PiP</h4>
         <div class="row"><button data-t="pip" aria-pressed="false">PiP</button><button id="bpip"></button></div>
@@ -186,83 +200,86 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <h4 class="cfg">Efeitos</h4>
         <div class="row"><button data-t="fxneg" aria-pressed="false">Nega</button><button data-t="fxmono" aria-pressed="false">Mono</button><button data-t="fxstill" aria-pressed="false">Still</button><button data-t="fxsepia" aria-pressed="false">Sépia</button><button id="bmir"></button></div>
         <div class="grid" id="g_fx"></div>
-        <h4 class="cfg">Falhas digitais</h4>
+        <h4 class="cfg">Falhas</h4>
         <div class="row"><label class="sel">Erro de cor <select id="cserr"></select></label></div>
         <div class="grid" id="g_fail"></div>
       </section>
       <section data-pane="sinal">
-        <div class="row"><button data-t="sigon" aria-pressed="false">NTSC ligado</button><button data-t="dcanim" aria-pressed="false">Dot crawl anim.</button><button data-t="ckon" aria-pressed="false">Color killer</button><button data-t="ghpol" aria-pressed="false">Fantasma invertido</button></div>
-        <div class="row"><label class="sel">Perfil de sinal <select id="sprof"></select></label></div>
-        <div class="row"><label class="sel">Padrão <select id="sstd"></select></label><label class="sel">Ligação <select id="schain"></select></label><label class="sel">Separação Y/C <select id="sdec"></select></label><label class="sel">Codificador <select id="senc"></select></label><label class="sel">Terminação do cabo <select id="cabt"></select></label></div>
+        <div class="row"><button data-t="sigon" aria-pressed="false">NTSC</button><button data-t="dcanim" aria-pressed="false">Dot crawl</button><button data-t="ckon" aria-pressed="false">Killer</button><button data-t="ghpol" aria-pressed="false">Ghost inv.</button></div>
+        <div class="row"><label class="sel">Perfil <select id="sprof"></select></label></div>
+        <div class="row"><label class="sel">Padrão <select id="sstd"></select></label><label class="sel">Ligação <select id="schain"></select></label><label class="sel">Y/C <select id="sdec"></select></label><label class="sel">Encoder <select id="senc"></select></label><label class="sel">Terminação <select id="cabt"></select></label></div>
         <p class="hint" id="sbadge"></p>
         <h4 class="cfg">Bandas</h4>
         <div class="grid" id="g_sinal"></div>
         <h4 class="cfg">Composto</h4>
         <div class="grid" id="g_scomp"></div>
-        <h4 class="cfg">Decodificador</h4>
+        <h4 class="cfg">Decoder</h4>
         <div class="grid" id="g_sdecod"></div>
-        <h4 class="cfg">Ruído e sync</h4>
+        <h4 class="cfg">Ruído / sync</h4>
         <div class="grid" id="g_snz"></div>
-        <h4 class="cfg">RF e fantasmas</h4>
+        <h4 class="cfg">RF</h4>
         <div class="grid" id="g_srf"></div>
       </section>
       <section data-pane="bend">
-        <p class="hint">Os quatro primeiros agem no sinal modulado (NTSC ligado, Composto ou RF). Sync e contato valem em qualquer ligação.</p>
-        <h4 class="cfg">Retroalimentação do amplificador</h4>
-        <div class="grid" id="g_bfb"></div>
-        <h4 class="cfg">Ganho sem terra</h4>
-        <div class="grid" id="g_bgn"></div>
-        <h4 class="cfg">Capacitor de clamp</h4>
-        <div class="grid" id="g_bcl"></div>
-        <h4 class="cfg">Cristal da subportadora (TV)</h4>
-        <div class="grid" id="g_bxt"></div>
-        <h4 class="cfg">Separador de sync (TV)</h4>
-        <div class="grid" id="g_bsy"></div>
-        <h4 class="cfg">Bobina de deflexão (TV, com a CRT ligada)</h4>
-        <div class="grid" id="g_bdf"></div>
-        <h4 class="cfg">Linha de atraso PAL (PAL, em Composto ou RF)</h4>
-        <div class="grid" id="g_bpl"></div>
-        <h4 class="cfg">Alimentação faminta</h4>
-        <div class="grid" id="g_bpw"></div>
-        <h4 class="cfg">Cenas de bend</h4>
-        <div class="row"><button id="scn1">Cena 1</button><button id="scn2">Cena 2</button><button id="scn3">Cena 3</button><button id="scnsave" aria-pressed="false">Gravar cena</button><button id="scnzero">Zerar bends</button></div>
-        <p class="hint">Para gravar, toque em Gravar cena e depois no número.</p>
-        <h4 class="cfg">Mau contato</h4>
-        <div class="row"><button data-t="bopen" aria-pressed="false">Fio solto</button><button id="btouch" data-hold="1">Tocar (segurar)</button></div>
-        <p class="hint">Com o fio solto, os bends só funcionam enquanto você segura Tocar.</p>
+        <h4 class="cfg">Cenas</h4>
+        <div class="row"><button id="scn1">Cena 1</button><button id="scn2">Cena 2</button><button id="scn3">Cena 3</button><button id="scnsave" aria-pressed="false">Gravar</button><button id="scnzero">Zerar</button></div>
+        <h4 class="cfg">Contato</h4>
+        <div class="row"><button data-t="bopen" aria-pressed="false">Fio solto</button><button id="btouch" data-hold="1">Tocar</button></div>
         <div class="grid" id="g_bco"></div>
+        <h4 class="cfg">Realimentação</h4>
+        <div class="grid" id="g_bfb"></div>
+        <h4 class="cfg">Terra</h4>
+        <div class="grid" id="g_bgn"></div>
+        <h4 class="cfg">Clamp</h4>
+        <div class="grid" id="g_bcl"></div>
+        <h4 class="cfg">Cristal</h4>
+        <div class="grid" id="g_bxt"></div>
+        <h4 class="cfg">Atraso PAL</h4>
+        <div class="grid" id="g_bpl"></div>
+        <h4 class="cfg">Sync</h4>
+        <div class="grid" id="g_bsy"></div>
+        <h4 class="cfg">Deflexão</h4>
+        <div class="grid" id="g_bdf"></div>
+        <h4 class="cfg">Alimentação</h4>
+        <div class="grid" id="g_bpw"></div>
+        <p class="hint">Realimentação a Atraso PAL: só NTSC em Composto/RF. Deflexão: CRT ligada.</p>
       </section>
       <section data-pane="crt">
-        <div class="row"><label class="sel">Perfil de tela <select id="dprof"></select></label><label class="sel">Padrão de teste <select id="tpat"></select></label><label class="sel">Campos <select id="fldo"></select></label></div>
+        <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button><button data-t="hz30" aria-pressed="false">30 Hz</button><button id="degauss">Degauss</button></div>
+        <div class="row"><label class="sel">Perfil <select id="dprof"></select></label><label class="sel">Teste <select id="tpat"></select></label><label class="sel">Campos <select id="fldo"></select></label></div>
         <p class="hint" id="dbadge"></p>
-        <div class="row"><button data-t="csetup" aria-pressed="false">Fonte: pedestal 7,5 IRE</button><button data-t="ctvset" aria-pressed="false">TV espera 7,5 IRE</button><button data-t="cwp" aria-pressed="false">Branco 9300 K</button><button data-t="cprim" aria-pressed="false">Primárias SMPTE-C</button></div>
-        <div class="row"><button data-t="cglassc" aria-pressed="false">Vidro curvo</button><button data-t="ilaceon" aria-pressed="false">Entrelaçado</button><button id="degauss">Degauss</button></div>
-        <div class="row"><label class="sel">Linhas (atalho) <select id="clsel"><option value="0">—</option><option value="240">240 (consoles/arcade)</option><option value="480">480 (NTSC / PAL-M)</option><option value="576">576 (PAL)</option></select></label><label class="sel">Resolução nativa das mídias <select id="nres"></select></label><label class="sel">Tela (atalho) <select id="cdsel"><option value="0">—</option><option>9</option><option>13</option><option>14</option><option>20</option><option>21</option><option>25</option><option>27</option><option>32</option></select></label></div>
-        <div class="row"><button data-t="sg_glass" aria-pressed="true">Vidro</button><button data-t="sg_scan" aria-pressed="true">Scanlines</button><button data-t="sg_mask" aria-pressed="true">Máscara</button><button data-t="sg_conv" aria-pressed="true">Convergência</button><button data-t="sg_glow" aria-pressed="true">Glow</button><button data-t="sg_pers" aria-pressed="true">Fósforo (P22)</button><button data-t="sg_ovs" aria-pressed="true">Overscan</button><button data-t="aalim" aria-pressed="true">Anti-moiré</button><button data-t="vcam" aria-pressed="false">Câmera filma a TV</button></div><p class="hint" id="thint"></p>
-        <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button><button data-t="hz30" aria-pressed="false">30 Hz</button><label class="sel">Máscara <select id="cmaskt"></select></label></div>
+        <h4 class="cfg">Estágios</h4>
+        <div class="row"><button data-t="sg_glass" aria-pressed="true">Vidro</button><button data-t="sg_scan" aria-pressed="true">Scanlines</button><button data-t="sg_mask" aria-pressed="true">Máscara</button><button data-t="sg_conv" aria-pressed="true">Converg.</button><button data-t="sg_glow" aria-pressed="true">Glow</button><button data-t="sg_pers" aria-pressed="true">P22</button><button data-t="sg_ovs" aria-pressed="true">Overscan</button><button data-t="aalim" aria-pressed="true">Anti-moiré</button></div>
+        <p class="hint" id="thint"></p>
+        <h4 class="cfg">TV</h4>
+        <div class="row"><label class="sel">Linhas <select id="clsel"><option value="0">—</option><option value="240">240 (consoles/arcade)</option><option value="480">480 (NTSC / PAL-M)</option><option value="576">576 (PAL)</option></select></label><label class="sel">Máscara <select id="cmaskt"></select></label><label class="sel">Polegadas <select id="cdsel"><option value="0">—</option><option>9</option><option>13</option><option>14</option><option>20</option><option>21</option><option>25</option><option>27</option><option>32</option></select></label></div>
+        <div class="row"><label class="sel">Res. das mídias <select id="nres"></select></label></div>
+        <div class="row"><button data-t="cglassc" aria-pressed="false">Curvo</button><button data-t="ilaceon" aria-pressed="false">Entrelaçado</button><button data-t="cwp" aria-pressed="false">9300 K</button><button data-t="cprim" aria-pressed="false">SMPTE-C</button></div>
+        <div class="row"><button data-t="csetup" aria-pressed="false">Pedestal fonte</button><button data-t="ctvset" aria-pressed="false">Pedestal TV</button></div>
         <h4 class="cfg">Imagem</h4>
         <div class="grid" id="g_cimg"></div>
-        <h4 class="cfg">Feixe e fósforo</h4>
+        <h4 class="cfg">Feixe</h4>
         <div class="grid" id="g_cbeam"></div>
         <h4 class="cfg">Máscara</h4>
         <div class="grid" id="g_cmsk"></div>
-        <h4 class="cfg">Convergência e pureza</h4>
+        <h4 class="cfg">Convergência</h4>
         <div class="grid" id="g_cconv"></div>
-        <h4 class="cfg">Geometria e foco</h4>
+        <h4 class="cfg">Geometria</h4>
         <div class="grid" id="g_cgeo"></div>
-        <h4 class="cfg">Sync e clamp</h4>
-        <div class="grid" id="g_sync"></div>
         <h4 class="cfg">Vidro</h4>
         <div class="grid" id="g_glass"></div>
+        <h4 class="cfg">Sync</h4>
+        <div class="grid" id="g_sync"></div>
         <h4 class="cfg">Energia</h4>
         <div class="grid" id="g_pow"></div>
       </section>
       <section data-pane="cam">
-        <h4 class="cfg">Lente física (Lensfun)</h4>
+        <div class="row"><button data-t="vcam" aria-pressed="false">Filmar a TV</button></div>
+        <h4 class="cfg">Lensfun</h4>
         <div class="row"><label class="sel">Lente <select id="lens"></select></label></div>
         <div class="row"><label class="sel">Focal (mm) <span id="lfv"></span><input type="range" id="lfoc" step=".1"></label><label class="sel">Abertura f/ <span id="lav"></span><input type="range" id="lap" step=".1"></label></div>
         <p class="hint" id="lbadge"></p>
-        <h4 class="cfg">Enquadramento</h4>
+        <h4 class="cfg">Quadro</h4>
         <div class="row"><label class="sel">Bordas <select id="cedge"></select></label></div>
         <div class="grid" id="g_frame"></div>
         <h4 class="cfg">Lente</h4>
@@ -270,23 +287,23 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <h4 class="cfg">Vinheta</h4>
         <div class="grid" id="g_vig"></div>
         <h4 class="cfg">Sensor</h4>
-        <div class="row"><button data-t="camon" aria-pressed="false">Sensor ligado</button><button data-t="cambayer" aria-pressed="false">Sensor Bayer (demosaico)</button></div>
+        <div class="row"><button data-t="camon" aria-pressed="false">Sensor ligado</button><button data-t="cambayer" aria-pressed="false">Bayer</button></div>
         <div class="grid" id="g_sensor"></div>
-        <h4 class="cfg">Curva e detalhe</h4>
+        <h4 class="cfg">Curva</h4>
         <div class="grid" id="g_scurve"></div>
-        <h4 class="cfg">Óptica do sensor</h4>
+        <h4 class="cfg">Óptica</h4>
         <div class="grid" id="g_sopt"></div>
-        <h4 class="cfg">Tempo e obturador</h4>
+        <h4 class="cfg">Tempo</h4>
         <div class="grid" id="g_stime"></div>
-        <h4 class="cfg">Estabilidade</h4>
+        <h4 class="cfg">Tremor</h4>
         <div class="grid" id="g_wob"></div>
       </section>
       <section data-pane="pa">
         <h4 class="cfg">Ganho e cor</h4>
         <div class="grid" id="g_pa"></div>
-        <h4 class="cfg">Diferenciador</h4>
+        <h4 class="cfg">Difer.</h4>
         <div class="grid" id="g_dif"></div>
-        <h4 class="cfg">Estouro do sinal</h4>
+        <h4 class="cfg">Estouro</h4>
         <div class="row"><button id="bsat"></button></div>
       </section>
       <section data-pane="saida">
@@ -302,30 +319,30 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
       <section data-pane="config">
         <h4 class="cfg">Aparência</h4>
         <div class="row"><label class="sel">Tema <select id="uitheme" class="cfgn"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label class="sel">Destaque <input type="color" id="uiacc"></label></div>
-        <h4 class="cfg">Resolução de saída</h4>
+        <h4 class="cfg">Resolução</h4>
         <div class="row"><label class="sel">Largura <input id="resw" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label><label class="sel">Altura <input id="resh" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label></div>
-        <div class="row"><select id="respre" aria-label="Resoluções comuns"></select><button id="resapply">Aplicar</button><button id="resauto">Automática</button><button data-t="r43" aria-pressed="true">Prop. nativa</button></div>
+        <div class="row"><select id="respre" aria-label="Resoluções comuns"></select><button id="resapply">Aplicar</button><button id="resauto">Automática</button><button data-t="r43" aria-pressed="true">Nativa</button></div>
         <p class="hint" id="resinfo"></p>
         <h4 class="cfg">Gravação</h4>
         <div class="row"><label class="sel">Modo <select id="recmode" class="cfgn"><option value="0">Tempo real</option><option value="1">Todos os quadros</option></select></label><label class="sel">Mbps <input id="mbps" class="cfgn" type="number" min="1" max="200" step="1" inputmode="numeric"></label></div>
         <div class="row"><label class="sel">Codec <select id="reccodec" class="cfgn"><option value="0">VP9 (qualidade)</option><option value="1">VP8 (mais rápido)</option><option value="3">H.264 (MP4)</option><option value="2">Simples (fps variável)</option></select></label><label class="sel">Latência <select id="reclat" class="cfgn"><option value="1">Tempo real</option><option value="0">Qualidade</option></select></label></div>
-        <p class="hint">“Todos os quadros” grava cada passo da simulação na mesma taxa da visualização (60 ou 30 Hz; 59,94 ou 29,97 com “NTSC fracionado”), sem pular quadros. Se o aparelho não acompanhar, a gravação anda em câmera lenta na tela, mas o arquivo toca na velocidade certa.</p>
+        <p class="hint">“Todos os quadros” não pula quadros, mas pode ficar lento ao gravar.</p>
         <h4 class="cfg">Desempenho</h4>
-        <div class="row"><label class="sel"><input type="checkbox" id="hpchk"> Alta precisão (16/32 bits)</label><label class="sel"><input type="checkbox" id="fracchk"> NTSC fracionado (29,97/59,94)</label><label class="sel" id="disklbl"><input type="checkbox" id="diskchk"> Gravar direto no disco</label><button id="bhud" aria-pressed="false">FPS e carga</button></div>
+        <div class="row"><label class="sel"><input type="checkbox" id="hpchk"> 16/32 bits</label><label class="sel"><input type="checkbox" id="fracchk"> 59,94 Hz</label><label class="sel" id="disklbl"><input type="checkbox" id="diskchk"> Direto no disco</label><button id="bhud" aria-pressed="false">FPS e carga</button></div>
         <p class="hint" id="hpinfo"></p>
-        <details id="keybox"><summary>Atalhos de teclado (USB)</summary>
-          <p class="hint">Ligue o mapeamento, toque em um botão e aperte a tecla. Backspace remove, Esc cancela. As abas navegam normalmente; use a lista para mapeá-las.</p>
-          <div class="row"><button id="kmap" data-nomap>Mapear teclas: desligado</button><button id="kclear" data-nomap>Limpar todos</button></div>
+        <details id="keybox"><summary>Teclado</summary>
+          <p class="hint">Ligue, toque no botão e aperte a tecla. Backspace remove, Esc cancela.</p>
+          <div class="row"><button id="kmap" data-nomap>Mapear: não</button><button id="kclear" data-nomap>Limpar todos</button></div>
           <div class="row"><select id="kall" class="cfgn" aria-label="Escolher um botão para mapear"></select></div>
           <p class="hint" id="klist"></p>
         </details>
-        <details id="rngbox"><summary>Calibrar faixas dos sliders (avançado)</summary>
+        <details id="rngbox"><summary>Faixas dos sliders</summary>
           <div id="rnglist"></div>
-          <div class="row"><button id="rngreset" data-nomap>Restaurar faixas originais</button></div>
+          <div class="row"><button id="rngreset" data-nomap>Restaurar</button></div>
         </details>
-        <h4 class="cfg">Backup completo</h4>
+        <h4 class="cfg">Backup</h4>
         <div class="row"><button id="aexp">Exportar tudo</button><button id="aimp">Importar tudo</button><input type="file" id="afile" accept="application/json,.json" hidden></div>
-        <p class="hint">Um único arquivo com presets, atalhos, favoritos, faixas dos sliders, aparência, resolução e ajustes de gravação. Ao importar, presets de mesmo nome e os favoritos são substituídos; atalhos e faixas do arquivo são aplicados sobre os atuais. Arquivos antigos (só presets ou só configurações) também são aceitos.</p>
+        <p class="hint">Um arquivo com presets e ajustes.</p>
               </section>
     </div>
   </div>
@@ -357,20 +374,20 @@ const defs=[
  ['#','Osc 1'],
  ['oscfreq','Freq',1,12,.1,4],
  ['oscspd','Veloc',-4,4,.05,1],
- ['oscdrift','Free-run: deriva (0 = genlock)',0,1,.01,0],
+ ['oscdrift','Deriva',0,1,.01,0],
  ['oscrot','Ângulo',-3.1416,3.1416,.01,0],
  ['oscspin','Giro',-3,3,.01,0],
- ['oscch','Arco-íris: fase (cor inicial)',0,1,.01,0],
- ['oscchs','Arco-íris: velocidade de ciclagem',-.5,.5,.005,.03],
- ['oscchw','Arco-íris: largura (matizes por onda)',0,1,.01,.25],
+ ['oscch','Matiz inicial',0,1,.01,0],
+ ['oscchs','Ciclagem',-.5,.5,.005,.03],
+ ['oscchw','Largura matiz',0,1,.01,.25],
  ['#','Osc 2'],
  ['oscfreq2','Freq',1,12,.1,4],
  ['oscspd2','Veloc',-4,4,.05,1],
  ['oscrot2','Ângulo',-3.1416,3.1416,.01,0],
  ['oscspin2','Giro',-3,3,.01,0],
- ['oscch2','Arco-íris: fase (cor inicial)',0,1,.01,.5],
- ['oscchs2','Arco-íris: velocidade de ciclagem',-.5,.5,.005,.03],
- ['oscchw2','Arco-íris: largura (matizes por onda)',0,1,.01,.25],
+ ['oscch2','Matiz inicial',0,1,.01,.5],
+ ['oscchs2','Ciclagem',-.5,.5,.005,.03],
+ ['oscchw2','Largura matiz',0,1,.01,.25],
  ['#','Mídia 1'],
  ['m1s','Escala',.1,4,.01,1],
  ['m1x','Pos X',-1,1,.01,0],
@@ -406,7 +423,7 @@ const defs=[
  ['key','Luma key',0,1,.01,0],
  ['ctol','Tol. chroma',0,.5,.005,.15],
   ['despill','Despill',0,1,.01,.8],
-  ['kbw','Chave de croma: banda (MHz, 0 = ideal)',0,6,.05,0],
+  ['kbw','Banda croma (MHz)',0,6,.05,0],
  ['#','PiP'],
  ['pipx','Pos X',.1,.9,.01,.8],
  ['pipy','Pos Y',.1,.9,.01,.2],
@@ -428,59 +445,59 @@ const defs=[
  ['dchr','Croma reduzida',0,1,.01,0],
  ['dbits','Bits por canal',3,8,1,8],
  ['#','NTSC'],
- ['bwy','Banda Y (MHz, -3 dB)',.5,7,.05,4.2],
- ['bwi','Banda croma I (MHz)',.1,3,.05,1],
- ['bwq','Banda croma Q (MHz)',.1,3,.05,.6],
+ ['bwy','Banda Y (MHz)',.5,7,.05,4.2],
+ ['bwi','Banda I (MHz)',.1,3,.05,1],
+ ['bwq','Banda Q (MHz)',.1,3,.05,.6],
  ['cdel','Atraso croma (ns)',-500,500,10,0],
  ['#','Composto'],
- ['sube','Erro subportadora',-1,1,.01,0],
+ ['sube','Erro subport.',-1,1,.01,0],
  ['subl','Fase por linha',-1,1,.01,0],
- ['sdg','Ganho diferencial (%)',0,30,.5,0],
- ['sdp','Fase diferencial (°)',0,15,.25,0],
+ ['sdg','Ganho dif. (%)',0,30,.5,0],
+ ['sdp','Fase dif. (°)',0,15,.25,0],
  ['#','Decodificador'],
- ['cdang','Decoder: ângulo R-Y (°)',-25,25,.5,0],
- ['cdgy','Decoder: ganho G-Y',.5,1.5,.01,1],
- ['ckill','Color killer: limiar (dB)',10,50,1,30],
- ['bpll','PLL do burst: velocidade de trava (1 = instantâneo)',.02,1,.01,.5],
+ ['cdang','Ângulo R-Y (°)',-25,25,.5,0],
+ ['cdgy','Ganho G-Y',.5,1.5,.01,1],
+ ['ckill','Limiar killer (dB)',10,50,1,30],
+ ['bpll','Trava PLL',.02,1,.01,.5],
  ['#','Ruído e sync'],
  ['snr','SNR (dB)',15,80,.5,60],
  ['npul','Pulsos de ruído',0,1,.01,0],
- ['njit','Jitter de base de tempo (no sinal)',0,1,.01,0],
+ ['njit','Jitter de base',0,1,.01,0],
  ['#','RF e fantasmas'],
- ['ghost','Fantasma (amplitude)',0,1,.01,0],
- ['ghostd','Fantasma (atraso µs)',.1,8,.1,1.5],
- ['cabl','Cabo: comprimento (m) — perde altas frequências',0,300,1,0],
- ['ghost2','Eco tardio invertido (RF)',0,1,.01,0],
- ['ghostp','Pré-eco (RF)',0,1,.01,0],
- ['sbeat','Batimento da portadora de som (RF)',0,1,.01,0],
+ ['ghost','Fantasma',0,1,.01,0],
+ ['ghostd','Atraso (µs)',.1,8,.1,1.5],
+ ['cabl','Cabo (m)',0,300,1,0],
+ ['ghost2','Eco tardio',0,1,.01,0],
+ ['ghostp','Pré-eco',0,1,.01,0],
+ ['sbeat','Batimento som',0,1,.01,0],
  ['#','Bend: retroalim.'],
- ['bfb','Ganho (negativo oscila)',-2,2,.02,0],
+ ['bfb','Ganho',-2,2,.02,0],
  ['bfbd','Atraso (ns)',70,1000,10,140],
  ['#','Bend: terra'],
- ['bgnd','Terra solto',0,1,.01,0],
+ ['bgnd','Intensidade',0,1,.01,0],
  ['#','Bend: clamp'],
  ['bclp','Vazamento',0,1.5,.01,0],
- ['bclt','Constante de tempo (µs)',.5,60,.5,8],
+ ['bclt','Constante (µs)',.5,60,.5,8],
  ['#','Bend: cristal'],
  ['bxf','Desvio (kHz)',-100,100,.1,0],
  ['bxj','Instabilidade',0,1,.01,0],
  ['#','Bend: sync'],
- ['bsv','Vídeo vazando no sync',0,1,.01,0],
+ ['bsv','Vídeo',0,1,.01,0],
  ['bsth','Nível de corte',0,1,.01,.25],
- ['bsa','Áudio do microfone no sync',0,1,.01,0],
+ ['bsa','Microfone',0,1,.01,0],
  ['#','Bend: contato'],
- ['bct','Falhas aleatórias',0,1,.01,0],
- ['bctr','Ritmo das falhas (por s)',.5,30,.5,8],
+ ['bct','Falhas',0,1,.01,0],
+ ['bctr','Ritmo (/s)',.5,30,.5,8],
  ['#','Bend: deflexão'],
- ['dfx','Oscilador horizontal',0,1,.01,0],
- ['dfy','Oscilador vertical',0,1,.01,0],
+ ['dfx','Horizontal',0,1,.01,0],
+ ['dfy','Vertical',0,1,.01,0],
  ['dff','Frequência (Hz)',1,1000,.5,180],
- ['dfa','Microfone na bobina horizontal',0,1,.01,0],
+ ['dfa','Microfone',0,1,.01,0],
  ['#','Bend: PAL'],
- ['pdlg','Ganho da linha de atraso',0,2,.01,1],
- ['pdlf','Erro de fase (°)',-180,180,1,0],
+ ['pdlg','Ganho',0,2,.01,1],
+ ['pdlf','Fase (°)',-180,180,1,0],
  ['#','Bend: alimentação'],
- ['pwr','Falta de alimentação',0,1,.01,0],
+ ['pwr','Intensidade',0,1,.01,0],
  ['#','Imagem'],
  ['cbri','Brilho',-.5,.5,.005,0],
  ['ccon','Contraste',0,2,.01,1],
@@ -488,54 +505,54 @@ const defs=[
  ['ctint','Tint',-1,1,.01,0],
  ['csharp','Nitidez',0,2,.01,0],
  ['cgam','Gama',1,3.2,.05,2.4],
- ['cgtg','Gama por canhão: desvio (R+ / B−)',0,1,.01,0],
- ['cgtc','Corte por canhão: desvio (tinta nas sombras)',-1,1,.01,0],
+ ['cgtg','Desvio de gama',0,1,.01,0],
+ ['cgtc','Desvio de corte',-1,1,.01,0],
  ['ctemp','Temp. cor',-1,1,.01,0],
  ['#','Feixe e fósforo'],
  ['cbloom','Glow',0,1,.01,.06],
  ['cbsize','Raio glow',1,24,.5,5],
  ['ptau','Fósforo τ (ms, P22)',0,80,.5,2],
- ['ilace','Entrelaçado: retenção do outro campo',0,1,.01,.5],
+ ['ilace','Retenção entrelaç.',0,1,.01,.5],
  ['clines','Linhas',120,720,10,480],
  ['#','Máscara'],
  ['cmask','Máscara RGB',0,1,.01,.6],
  ['cmaskj','Irreg. tamanho',0,1,.01,.12],
  ['cmaskr','Irreg. rotação',0,1,.01,.12],
  ['cmaskp','Irreg. posição',0,1,.01,0],
- ['cpitch','Passo da máscara (mm)',.1,1.5,.01,.7],
+ ['cpitch','Passo (mm)',.1,1.5,.01,.7],
  ['#','Convergência e pureza'],
- ['cconv','Convergência (mm no canto)',0,3,.01,.3],
+ ['cconv','Converg. (mm)',0,3,.01,.3],
  ['cpure','Pureza',0,1,.01,.03],
- ['cdome','Doming (pureza em áreas brilhantes)',0,1,.01,.05],
+ ['cdome','Doming',0,1,.01,.05],
  ['#','Geometria e foco'],
  ['covs','Overscan (%)',0,15,.1,5],
  ['crot','Rot. raster',-.1,.1,.001,0],
- ['cpin','Yoke: almofada (pincushion)',-1,1,.01,0],
- ['cyk','Yoke: trapézio',-1,1,.01,0],
- ['cbow','Yoke: arco lateral (bow)',-1,1,.01,0],
- ['cscan','Força das scanlines',0,2,.01,1],
- ['cfoc','Foco: perda nos cantos',0,2,.01,.3],
- ['chs','Spot horizontal (cresce com o brilho)',0,2,.01,.25],
+ ['cpin','Almofada',-1,1,.01,0],
+ ['cyk','Trapézio',-1,1,.01,0],
+ ['cbow','Arco',-1,1,.01,0],
+ ['cscan','Scanlines',0,2,.01,1],
+ ['cfoc','Foco cantos',0,2,.01,.3],
+ ['chs','Spot horiz.',0,2,.01,.25],
  ['#','Sync'],
  ['sroll','Roll vertical',-1,1,.01,0],
  ['shold','Hold horizontal',-1,1,.01,0],
  ['sjit','Jitter de linha',0,1,.01,0],
- ['slos','Perda de sync ao cortar p/ fonte sem genlock (s)',0,3,.05,0],
+ ['slos','Perda de sync (s)',0,3,.05,0],
  ['slum','Luma → linha',0,1,.01,0],
  ['clampd','Clamp escorrega',0,1,.01,0],
  ['#','Vidro'],
- ['cdiag','Tela (polegadas)',9,36,1,20],
- ['crad','Raio do vidro (cm)',0,400,5,150],
- ['cdist','Distância do olho (cm)',30,300,5,100],
- ['cglassz','Zoom (vista da tela)',.8,8,.01,1],
- ['cglassb','Escurec. bordas (incidência)',0,1,.01,.12],
- ['cglsoft','Desfoque do vidro',0,1,.01,.08],
- ['cglhalo','Halo interno do vidro',0,1,.01,.02],
- ['ccorner','Cantos da moldura (% altura)',0,20,.5,4],
+ ['cdiag','Polegadas',9,36,1,20],
+ ['crad','Raio (cm)',0,400,5,150],
+ ['cdist','Distância (cm)',30,300,5,100],
+ ['cglassz','Zoom',.8,8,.01,1],
+ ['cglassb','Bordas escuras',0,1,.01,.12],
+ ['cglsoft','Desfoque',0,1,.01,.08],
+ ['cglhalo','Halo',0,1,.01,.02],
+ ['ccorner','Cantos (%)',0,20,.5,4],
  ['#','Energia'],
  ['psag','Queda de tensão',0,1,.01,0],
  ['phum','Zumbido',0,1,.01,0],
- ['avtau','AGC/ABL: constante de tempo (s)',0,2,.05,0],
+ ['avtau','AGC/ABL (s)',0,2,.05,0],
  ['#','Enquadr.'],
  ['zoom','Zoom',.95,1.05,.001,1.02],
  ['rot','Rotação',-.1,.1,.001,.01],
@@ -564,18 +581,18 @@ const defs=[
  ['camagc','AGC bombeando',0,1,.01,0],
  ['camagcs','Veloc. AGC',.2,4,.05,1.2],
  ['#','Curva e detalhe'],
- ['camknee','Knee (ponto; 1=off)',.5,1,.01,1],
- ['camdet','Detalhe (aperture)',0,2,.01,0],
+ ['camknee','Knee',.5,1,.01,1],
+ ['camdet','Detalhe',0,2,.01,0],
  ['#','Óptica do sensor'],
- ['camdif','Difração (f/ efetivo)',0,22,.5,0],
- ['camveil','Veiling glare (lente)',0,1,.01,0],
+ ['camdif','Difração (f/)',0,22,.5,0],
+ ['camveil','Veiling glare',0,1,.01,0],
  ['#','Tempo e obturador'],
  ['camlag','Lag',0,.95,.01,0],
- ['shutx','Obturador físico: exposição (ms, 0 = desligado)',0,16.7,.1,0],
- ['camhz','Taxa da câmera (Hz)',20,120,.01,59.94],
+ ['shutx','Exposição (ms)',0,16.7,.1,0],
+ ['camhz','Taxa (Hz)',20,120,.01,59.94],
  ['fdly','Atraso (quadros)',0,8,1,0],
- ['fdly2','Atraso: 2º tap (quadros, 0 = desligado)',0,8,1,0],
- ['fdmix','Mistura do 2º tap',0,1,.01,.5],
+ ['fdly2','2º tap (quadros)',0,8,1,0],
+ ['fdmix','Mistura 2º tap',0,1,.01,.5],
  ['#','Estab.'],
  ['wobamt','Intensidade',0,1,.01,0],
  ['wobfreq','Freq.',1,60,.5,12],
@@ -923,9 +940,18 @@ $('#pload').onclick=()=>{
   apply(saved[n]);
   $('#pname').value=n;disarmSave();
 };
-$('#pdef').onclick=()=>{apply({});$('#pname').value='';disarmSave()};
+// zerar: volta ao estado de abertura (presets salvos, cenas e atalhos ficam); pede 2º toque
+function startProfiles(){const a=$('#sprof'),b=$('#dprof');
+  a.value='NTSC-M · Composto, comb adaptativo (anos 90)';if(a.value)a.onchange();
+  b.value='Referência · só feixe e scanlines (sem vidro nem máscara)';if(b.value)b.onchange();}
+let zeroT=null;
+function disarmZero(){clearTimeout(zeroT);zeroT=null;$('#pdef').textContent='Zerar tudo'}
+$('#pdef').onclick=()=>{
+  if(!zeroT){$('#pdef').textContent='Toque de novo para zerar';zeroT=setTimeout(disarmZero,4000);return}
+  disarmZero();apply({});startProfiles();$('#pname').value='';disarmSave();
+};
 let armedName=null,armTimer=null;
-function disarmSave(){armedName=null;clearTimeout(armTimer);$('#psave').textContent='Salvar atual'}
+function disarmSave(){armedName=null;clearTimeout(armTimer);$('#psave').textContent='Salvar'}
 $('#pname').oninput=disarmSave;
 $('#psave').onclick=()=>{
   const n=($('#pname').value.trim()||'Preset '+(Object.keys(saved).length+1)).slice(0,30);
@@ -999,7 +1025,7 @@ $('#cdsel').onchange=()=>{const v=+$('#cdsel').value;if(v)setSlider('cdiag',v,tr
 function thint(){$('#thint').textContent=TH[P.tpat|0]||''}
 function selSync(){Object.keys(SELS).forEach(k=>$('#'+k).value=P[k]);$('#cmaskt').value=P.cmaskt;thint()}
 {const f=sync;sync=()=>{f();selSync()}}
-{const w=SL.sube.inp.parentElement,h=document.createElement('h4');h.className='cfg';h.style.gridColumn='1/-1';h.textContent='Erros de subportadora (fora da calibração)';w.parentElement.insertBefore(h,w)}
+{const w=SL.sube.inp.parentElement,h=document.createElement('h4');h.className='cfg';h.style.gridColumn='1/-1';h.textContent='Erros de subportadora';w.parentElement.insertBefore(h,w)}
 const SB={sube:0,subl:0,npul:0,ghost:0,ghostd:1.5,cdel:0,dcanim:1,sdg:0,sdp:0,njit:0,cabl:0,cabt:0,ghost2:0,ghostp:0,sbeat:0,ckon:0,cdang:0,cdgy:1,bpll:.5,ckill:30};
 const SPROF={
 'NTSC-M · S-Video':{senc:0,sstd:0,schain:1,sdec:0,bwy:5,bwi:1.3,bwq:.6,snr:60},
@@ -1055,12 +1081,19 @@ function lensUi(first){
     $('#lfv').textContent=(+P.lfoc).toFixed(1);$('#lav').textContent=(+P.lap).toFixed(1);
     $('#lbadge').textContent='● Lensfun: distorção, aberração cromática e vinheta medidas para '+L.n+' ('+(+P.lfoc).toFixed(1)+' mm, f/'+(+P.lap).toFixed(1)+'). Não inclui nitidez/MTF, flare nem bokeh.';
     $('#lbadge').className='hint okb';
-  }else{$('#lbadge').textContent='Sem modelo físico: use os controles livres de aberração/vinheta abaixo.';$('#lbadge').className='hint'}
+  }else{$('#lbadge').textContent='Use os controles abaixo.';$('#lbadge').className='hint'}
 }
 $('#lens').addEventListener('change',()=>lensUi(true));
 $('#lfoc').oninput=()=>{P.lfoc=+$('#lfoc').value;lensUi()};$('#lap').oninput=()=>{P.lap=+$('#lap').value;lensUi()};
 {const f=selSync;selSync=()=>{f();lensUi()}}
 lensUi();
+// linhas de botões e listas em colunas iguais, sem botão sobrando sozinho
+document.querySelectorAll('.panes .row').forEach(rw=>{
+  if(rw.closest('.col'))return;
+  const k=[...rw.children].filter(c=>c.type!=='file'),n=k.length;
+  if(n&&k.every(c=>c.tagName==='BUTTON')){rw.classList.add('btns');rw.style.setProperty('--n',n<=5?n:(n%4===0||n%4===3?4:3))}
+  else if(k.some(c=>c.matches('label.sel'))){rw.classList.add('sels');rw.style.setProperty('--n',n<=3?n:(n===4?2:3))}
+});
 // ---- seções recolhíveis ----
 document.querySelectorAll('.panes>section').forEach(sc=>{
   let cur=null;[...sc.children].forEach(n=>{
@@ -1077,11 +1110,11 @@ const CUR={s:null,d:null};
 function putProf(v){for(const k in v){if(hasSL(k))setSlider(k,v[k],'temp');else P[k]=v[k]}if('sstd' in v){P.csetup=(P.sstd|0)===1?0:1;P.ctvset=P.csetup}[['crad','cglassc'],['ilace','ilaceon']].forEach(([a,b])=>{if(a in v)P[b]=v[a]>0?1:0});sync()}
 function badge(el,c){
   let cls,txt;
-  if(!c){cls='hint';txt='Configuração livre: sem calibração, uso criativo.'}
+  if(!c){cls='hint';txt='Livre (sem calibração)'}
   else{
   const d=Object.keys(c.v).filter(k=>Math.abs((+P[k])-c.v[k])>1e-3*Math.max(1,Math.abs(c.v[k])));
   cls='hint '+(d.length?'wb':'okb');
-  txt=d.length?'◐ “'+c.n+'” modificado: '+d.length+' ajuste(s) fora da calibração ('+d.slice(0,4).map(k=>NAMES[k]||k).join(', ')+(d.length>4?'…':'')+')':'● Calibrado: '+c.n}
+  txt=d.length?'◐ “'+c.n+'” modificado: '+d.length+' ajuste(s) alterado(s) ('+d.slice(0,4).map(k=>NAMES[k]||k).join(', ')+(d.length>4?'…':'')+')':'● Calibrado: '+c.n}
   if(el.className!==cls)el.className=cls;if(el.textContent!==txt)el.textContent=txt;
 }
 [['sprof',SPROF,SB,'s','sbadge'],['dprof',DPROF,DB,'d','dbadge']].forEach(([id,T,B,k,bd])=>{
@@ -1091,9 +1124,7 @@ function badge(el,c){
 setInterval(()=>{badge($('#sbadge'),CUR.s);badge($('#dbadge'),CUR.d)},300);
 selSync();
 // estado inicial: perfil de sinal e de tela
-setTimeout(()=>{const a=$('#sprof'),b=$('#dprof');
-  a.value='NTSC-M · Composto, comb adaptativo (anos 90)';if(a.value)a.onchange();
-  b.value='Referência · só feixe e scanlines (sem vidro nem máscara)';if(b.value)b.onchange();},0);
+setTimeout(startProfiles,0);
 
 // ---- shaders ----
 const HEAD='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n';
@@ -2172,9 +2203,12 @@ cv.onclick=e=>{picking?pickAt(e):ui.classList.toggle('off')};
 $('#tog').onclick=()=>ui.classList.toggle('off');
 const tabBtns=document.querySelectorAll('[data-tab]'),panes=document.querySelectorAll('[data-pane]');
 const tabsEl=document.querySelector('.tabs');
+const panesEl=document.querySelector('.panes'),SCROLL={};let curTab=null;
 function showTab(n){
+  if(curTab)SCROLL[curTab]=panesEl.scrollTop;
   tabBtns.forEach(b=>{const on=b.dataset.tab===n;b.setAttribute('aria-selected',on);if(on)b.scrollIntoView({inline:'nearest',block:'nearest'})});
   panes.forEach(p=>p.hidden=p.dataset.pane!==n);
+  curTab=n;panesEl.scrollTop=SCROLL[n]||0;
 }
 
 tabsEl.addEventListener('keydown',e=>{
@@ -2470,7 +2504,7 @@ let mapMode=false,mapTarget=null;
 function setMapMode(on){
   mapMode=on;mapTarget=null;
   document.querySelectorAll('.maptarget').forEach(b=>b.classList.remove('maptarget'));
-  $('#kmap').textContent='Mapear teclas: '+(on?'ligado':'desligado');$('#kmap').setAttribute('aria-pressed',on);
+  $('#kmap').textContent='Mapear: '+(on?'sim':'não');$('#kmap').setAttribute('aria-pressed',on);
   msg.textContent=on?'Mapeamento: toque em um botão e aperte uma tecla (Backspace remove, Esc cancela).':'';
 }
 $('#kmap').onclick=()=>setMapMode(!mapMode);
