@@ -271,7 +271,7 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <div class="grid" id="g_glass"></div>
         <h4 class="cfg">Sync</h4>
         <div class="grid" id="g_sync"></div>
-        <h4 class="cfg">Energia</h4>
+        <h4 class="cfg">Aparelho</h4>
         <div class="grid" id="g_pow"></div>
       </section>
       <section data-pane="cam">
@@ -551,6 +551,8 @@ const defs=[
  ['cglhalo','Halo',0,1,.01,.02],
  ['ccorner','Cantos (%)',0,20,.5,4],
  ['#','Energia'],
+ ['inst','Instabilidade',0,1,.01,.2],
+ ['afc','Inércia do sync',0,1,.01,.4],
  ['psag','Queda de tensão',0,1,.01,0],
  ['phum','Zumbido',0,1,.01,0],
  ['avtau','AGC/ABL (s)',0,2,.05,0],
@@ -1668,12 +1670,12 @@ void main(){
 }`;
 // Separador de sync enganado: 0 mede o vazamento por linha, 1 integra o vertical, 2 reamostra a imagem
 const SYS=HEAD+`
-uniform sampler2D tex,hist,phs,aud;uniform float stp,t,dts,bsv,bsa,bsth;
+uniform sampler2D tex,hist,phs,aud;uniform float stp,t,dts,bsv,bsa,bsth,mk;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float ph(sampler2D s){vec4 c=texture2D(s,vec2(.5));return c.r+c.g/255.;}
 void main(){
   if(stp<.5){float d=0.;for(int i=0;i<8;i++)d+=step(dot(texture2D(tex,vec2((float(i)+.5)/8.,v.y)).rgb,vec3(.299,.587,.114)),bsth);
-    gl_FragColor=vec4(d/8.,texture2D(aud,vec2(1.-v.y,.5)).r,0.,1.);return;}
+    gl_FragColor=mix(texture2D(hist,v),vec4(d/8.,texture2D(aud,vec2(1.-v.y,.5)).r,0.,1.),mk);return;}
   if(stp<1.5){float m=0.,a=0.;for(int i=0;i<32;i++){vec4 c=texture2D(tex,vec2(.5,(float(i)+.5)/32.));m+=c.r;a+=abs(c.g-.502);}
     float drive=bsv*m/32.+bsa*a/8.,sp=max(0.,drive-.35)*2.,p=ph(hist);
     if(sp>0.)p=fract(p+sp*dts);else{float k=dts*1.5;p=p>.5?p+min(1.-p,k):p-min(p,k);p=fract(p);} // sem vazamento, volta a travar
@@ -1724,7 +1726,7 @@ void main(){
 // Controles de uma TV CRT: brilho, contraste, cor, tint, nitidez, gama, temperatura, persistência
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist,avt;uniform vec2 res;uniform float dith;
-uniform float cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,crot,chs;
+uniform float cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,vsag,hoff,voff,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,crot,chs;
 uniform sampler2D bA,bB,bS,bH,aud;uniform float bq,ptail,dfx,dfy,dff,dfa,dfs;
 vec3 bdec(vec3 s){return bq>.5?s*s:s;}
 // sRGB exato (trecho linear + expoente 2,4) em vez de 2,2
@@ -1744,7 +1746,7 @@ void main(){
   }
   float av=0.;
   if(psag>0.)av=texture2D(avt,vec2(.5)).r;
-  float sag=psag*smoothstep(.12,.65,av);
+  float sag=psag*smoothstep(.12,.65,av)+vsag;
   vec2 gs=(g-.5)*(1.+sag*.07)+.5;
   vec2 uv=gs;
   if(crot!=0.){float cr=cos(crot),sr=sin(crot);vec2 p=mat2(cr,-sr,sr,cr)*((gs-.5)*vec2(ar,1.));uv=p/vec2(ar,1.)+.5;}
@@ -1760,6 +1762,10 @@ void main(){
   }
   float ry=uv.y;
   float vb=0.;
+  // a fonte caindo puxa a base do raster; o zumbido da rede entorta junto
+  uv.x+=sag*.02*(1.-uv.y)+phum*.005*(1.+2.*sag)*sin(6.28318*(ry*1.5-t*.25));
+  if(hoff!=0.){uv.x+=hoff*(.35+.65*smoothstep(.5,1.,uv.y));dfm*=step(0.,uv.x)*step(uv.x,1.);} // o topo "bandeira" mais
+  if(voff!=0.){uv.y=fract(uv.y+voff);dfm*=smoothstep(0.,.012,uv.y)*smoothstep(0.,.012,1.-uv.y);}
   if(sroll!=0.||shold!=0.||sjit>0.||slum>0.){
     float ln=floor(ry*clines);
     if(sroll!=0.){uv.y=fract(uv.y+t*sroll*.35);vb=1.-smoothstep(.025,.055,uv.y);}
@@ -1837,7 +1843,7 @@ void main(){
   c*=exp(-cglassb*1.4*(1./max(gcs,.25)-1.))*(1.-cglassb*.35*smoothstep(.6,1.2,grr));
   if(ccorner>0.){float rd=ccorner*.01;vec2 qq=(v-.5)*vec2(ar,1.),hb=vec2(ar,1.)*.5-rd;float dd=length(max(abs(qq)-hb,0.))-rd;c*=1.-smoothstep(-1.2/res.y,1.2/res.y,dd);}
   c*=1.-.6*sag;
-  c*=1.+phum*.45*sin(6.28318*(ry*1.5-t*.25));
+  c*=1.+phum*.45*(1.+2.*sag)*sin(6.28318*(ry*1.5-t*.25));
   float mn=dmm.x/max(cpitch,.05),mf=cmask*(aalim>.5?smoothstep(1.2,3.,res.x*cglassz/mn):1.);
   if(mf>0.){
     vec3 acc=vec3(0.);
@@ -2375,8 +2381,8 @@ function freeMedia(i){
 }
 function removeMedia(i){
   freeMedia(i);
-  if(P.srcA===3+i)P.srcA=0;
-  if(P.srcB===3+i)P.srcB=1;
+  if(P.srcA===3+i)P.srcA=1;
+  if(P.srcB===3+i)P.srcB=2;
   labels();sync();
 }
 function loadMedia(i,f){
@@ -2805,7 +2811,7 @@ const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf'];
 const CAMK=['cambayer','camveil','camknee','camdet','camdif','camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','lin','shutx','camhz','hz30','ptau'];
-const CRK=['dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cpin','cyk','cbow','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','crot','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
+const CRK=['vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cpin','cyk','cbow','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','crot','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
 function perTime(E){
   if(!P.hz30)return;
   const d=E.decay;
@@ -2969,14 +2975,15 @@ function upAud(use){
 }
 function syncSep(src,E){
   upAud(E.bsa>0);
-  if(!T.SY){gl.activeTexture(gl.TEXTURE7);const m=(w,h)=>Object.assign(mkRT(w,h),{w,h});T.SY={L:m(1,256),P:[m(1,1),m(1,1)]}}
+  if(!T.SY){gl.activeTexture(gl.TEXTURE7);const m=(w,h)=>Object.assign(mkRT(w,h),{w,h});T.SY={L:[m(1,256),m(1,256)],li:0,P:[m(1,1),m(1,1)]}}
   const SY=T.SY,OUT=rt('So',1);
-  const set=i=>()=>{U(psy,'stp',i);U(psy,'dts',lastDt);['bsv','bsa','bsth'].forEach(k=>U(psy,k,E[k]));
+  const set=i=>()=>{U(psy,'stp',i);U(psy,'dts',lastDt);U(psy,'mk',E.afc>0?1-Math.exp(-lastDt/(.15*E.afc)):1);['bsv','bsa','bsth'].forEach(k=>U(psy,k,E[k]));
     gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(psy,'aud'),4);
     if(i===2){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SY.P[syi].t);gl.uniform1i(L(psy,'phs'),3)}};
-  stage(psy,SY.L,src,null,set(0),'Sync');
-  stage(psy,SY.P[1-syi],SY.L.t,SY.P[syi].t,set(1),'Sync');syi=1-syi;
-  stage(psy,OUT,src,SY.L.t,set(2),'Sync');
+  const LA=SY.L[SY.li],LB=SY.L[1-SY.li];SY.li=1-SY.li;
+  stage(psy,LB,src,LA.t,set(0),'Sync');
+  stage(psy,SY.P[1-syi],LB.t,SY.P[syi].t,set(1),'Sync');syi=1-syi;
+  stage(psy,OUT,src,LB.t,set(2),'Sync');
   return OUT.t;
 }
 // mau contato: abre e fecha os bends, com repique no começo de cada falha
@@ -2984,6 +2991,8 @@ function contact(E,time){
   let on=!P.bopen;
   if(on&&E.bct>0){const x=time*E.bctr,n=Math.floor(x),q=Math.sin(n*12.9898)*43758.5453;
     if(q-Math.floor(q)<E.bct)on=x-n<.25?Math.random()<.5:false}
+  const vivo=on||touching;
+  if(vivo!==ORG.on){ORG.on=vivo;if(E.bsv>0||E.bsa>0||E.pwr>0||E.bfb||E.bgnd>0||E.bclp>0)kick(.35)}
   if(!on&&!touching){for(const k of ['bfb','bgnd','bclp','bxf','bxj','bsv','bsa','dfx','dfy','dfa','pdlf','pwr'])E[k]=0;E.pdlg=1}
 }
 {const b=$('#btouch');
@@ -2994,12 +3003,34 @@ function contact(E,time){
   addEventListener('keyup',e=>{if(e.code===touchKey){touching=false;touchKey=null}});
   addEventListener('blur',()=>{touching=false});
 }
-// alimentação faminta: contraste, croma e sync caem juntos, e o raster "respira"
-function power(E,time){
-  E.dfs=0;if(!(E.pwr>0))return;
-  const w=E.pwr*(.75+.25*Math.sin(time*2.1)*Math.sin(time*5.3+1));
-  E.ccon*=1-.45*w;E.csat*=1-.85*w;E.sjit=(E.sjit||0)+.5*w*w;E.bsv=Math.max(E.bsv,.55*w*w);E.dfs=w;
+// estado do aparelho: o que muda aqui tem memória e afeta várias etapas juntas
+const ORG={temp:0,rede:0,v:0,hx:0,hv:0,vy:0,vv:0,on:true};
+function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(6.28318*Math.random())}
+function ou(x,tau,dt){const a=Math.exp(-dt/tau);return x*a+Math.sqrt(1-a*a)*gauss()}
+function organic(E,time,dt){
+  dt=Math.min(.1,Math.max(0,dt||0));
+  // clima: temperatura (lenta) e rede elétrica (rápida)
+  ORG.temp=ou(ORG.temp,18,dt);ORG.rede=ou(ORG.rede,1.2,dt);
+  const k=E.inst||0,T0=ORG.temp,R=ORG.rede;
+  if(k>0){E.ctint+=k*(.1*T0+.025*R);E.cbri+=k*.02*T0;E.cfoc+=k*.5*Math.abs(T0);E.cconv+=k*.3*Math.max(0,T0);E.sube+=k*.004*T0}
+  // fonte comum: falta de alimentação e bends pesados puxam corrente; cai rápido e recupera devagar
+  const carga=Math.min(1,Math.abs(E.bfb||0)/2+(E.bgnd||0)+(E.bclp||0));
+  const alvo=(E.pwr||0)*(.75+.25*Math.sin(time*2.1)*Math.sin(time*5.3+1));
+  const antes=ORG.v,dest=Math.min(1,alvo+.12*carga);
+  ORG.v+=(dest-ORG.v)*(1-Math.exp(-dt/(dest>ORG.v?.08:.7)));
+  const w=ORG.v;
+  E.dfs=alvo>0||w>.15?w:0;E.vsag=.25*w*(1+k*.3*R);
+  if(E.dfs>0){E.ccon*=1-.45*E.dfs;E.csat*=1-.85*E.dfs;E.sjit=(E.sjit||0)+.5*E.dfs*E.dfs;E.bsv=Math.max(E.bsv,.55*E.dfs*E.dfs)}
+  // AFC como mola amortecida: leva o tranco, passa do ponto e volta balançando
+  const n=E.afc||0,om=6.28318*(2.6-1.7*n),z=.65-.5*n;
+  if(n>0){ORG.hv+=(ORG.v-antes)*2.5*n+k*gauss()*.05*Math.sqrt(dt)}
+  for(let i=0;i<4;i++){const h=dt/4;
+    ORG.hv+=(-om*om*ORG.hx-2*z*om*ORG.hv)*h;ORG.hx+=ORG.hv*h;
+    ORG.vv+=(-om*om*ORG.vy-2*z*om*ORG.vv)*h;ORG.vy+=ORG.vv*h}
+  E.hoff=n>0?Math.max(-.12,Math.min(.12,ORG.hx)):0;E.voff=n>0?Math.max(-.15,Math.min(.15,ORG.vy)):0;
 }
+// tranco no sync (troca de fonte, contato que abre ou fecha)
+function kick(f){const n=(curE&&curE.afc)||0;ORG.hv+=(Math.random()<.5?-1:1)*f*n*1.6;ORG.vv+=f*n*.9}
 const BENDS=['bfb','bfbd','bgnd','bclp','bclt','bxf','bxj','bsv','bsth','bsa','bct','bctr','dfx','dfy','dff','dfa','pdlg','pdlf','pwr'];
 let SCN={},scnArm=false;try{SCN=JSON.parse(localStorage.getItem('mixer.scenes'))||{}}catch(e){}
 function scnApply(v){for(const k of BENDS)setSlider(k,Number.isFinite(v[k])?v[k]:+defs.find(d=>d[0]===k)[5],'temp');P.bopen=v.bopen?1:0;sync()}
@@ -3016,7 +3047,7 @@ setInterval(()=>document.querySelectorAll('[data-t="vcam"]').forEach(b=>{b.style
 let fbRaw=null,fbPost=null,fbSig=null,fbCrt=null,tapW=0,tapH=0;
 let syncLoss={t0:0,d:0};
 // cortar para câmera, mídia ou oscilador em free-run: a TV perde o sync vertical/horizontal até o AFC travar de novo
-function syncCut(){const d=(lastE&&lastE.slos)||0;if(d>0)syncLoss={t0:performance.now(),d}}
+function syncCut(){const d=(lastE&&lastE.slos)||0;if(d>0){syncLoss={t0:performance.now(),d};kick(.8)}}
 ['sA','sB'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{const tx=el.selectedOptions[0]?el.selectedOptions[0].text:'';if(/c[âa]mera|m[ií]dia|osc/i.test(tx)&&(!/osc/i.test(tx)||(lastE&&lastE.oscdrift>0)||/c[âa]mera|m[ií]dia/i.test(tx)))syncCut()})});
 {const sw=document.querySelector('#swap,[data-t="swap"]');if(sw)sw.addEventListener('click',syncCut)}
 function frame(ms){
@@ -3028,7 +3059,7 @@ function frame(ms){
   simT+=dtSim;const t=simT;tt=t;frameN++;resize();
   lastDt=Math.min(.1,Math.max(.004,dtSim));
   const E=modulate(dtSim);curE=lastE=E;
-  contact(E,t);power(E,t);
+  contact(E,t);organic(E,t,dtSim);
   if(syncLoss.d>0){const a=1-(performance.now()-syncLoss.t0)/1000/syncLoss.d;if(a>0){E.sroll=1.6;E.shold=(E.shold||0)+.5*a;E.sjit=(E.sjit||0)+.5*a}else syncLoss.d=0}
   perTime(E);txlhNow=E.txlh;if(frameN%6===0)drawText();
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
