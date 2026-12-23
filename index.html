@@ -82,6 +82,7 @@ summary{cursor:pointer;color:var(--mut)}
 .okb{color:#7ddc7d}.wb{color:var(--star)}
 h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h4.cfg.fold.closed::before{content:"▸ "}.fc{display:none!important}
 /* interface enxuta */
+.col .row button{flex:1;min-width:0;padding:2px;font-size:11px}.col .row button[id^=brm]{flex:0 0 26px}
 #plist{flex:1}
 .tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .tabs button{padding-left:0;padding-right:0;font-size:11.5px}
@@ -159,17 +160,17 @@ h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h
         <h4 class="cfg">Mídias</h4>
         <div class="cols">
           <div class="col">
-            <div class="row"><button id="bmedia1">Abrir 1</button><button id="bmr1">Reiniciar</button></div>
+            <div class="row"><button id="bmedia1">Abrir 1</button><button id="bmr1">Reiniciar</button><button id="brm1" title="Remover mídia 1" aria-label="Remover mídia 1">✕</button></div>
             <label class="sel">Ajuste <select id="mfit1"></select></label>
             <div class="stack" id="g_med1"></div>
           </div>
           <div class="col">
-            <div class="row"><button id="bmedia2">Abrir 2</button><button id="bmr2">Reiniciar</button></div>
+            <div class="row"><button id="bmedia2">Abrir 2</button><button id="bmr2">Reiniciar</button><button id="brm2" title="Remover mídia 2" aria-label="Remover mídia 2">✕</button></div>
             <label class="sel">Ajuste <select id="mfit2"></select></label>
             <div class="stack" id="g_med2"></div>
           </div>
         </div>
-        <input type="file" id="mfile1" accept="video/*,image/*" hidden><input type="file" id="mfile2" accept="video/*,image/*" hidden>
+        <input type="file" id="mfile1" accept="video/*,image/*,.webm,.mkv,.mp4,.mov" hidden><input type="file" id="mfile2" accept="video/*,image/*,.webm,.mkv,.mp4,.mov" hidden>
         <h4 class="cfg">Ruído</h4>
         <div class="row"><label class="sel">Cor A <input type="color" id="nzA"></label><label class="sel">Cor B <input type="color" id="nzB"></label></div>
         <div class="grid" id="g_nz"></div>
@@ -2364,38 +2365,58 @@ const media=[0,1].map(()=>{
   const t=tex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
   return{tex:t,el:null,video:false,url:null,w:1,h:1,ready:false};
 });
-function loadMedia(i,f){
-  const m=media[i],tok=m.tok=(m.tok||0)+1;
-  if(m.el&&m.video){m.el.pause();m.el.removeAttribute('src');m.el.load()}
+function freeMedia(i){
+  const m=media[i];m.tok=(m.tok||0)+1;
+  if(m.el&&m.video){m.el.onerror=m.el.onended=null;m.el.pause();m.el.removeAttribute('src');m.el.load()}
   if(m.url)URL.revokeObjectURL(m.url);
-  m.url=URL.createObjectURL(f);m.ready=false;
+  m.url=null;m.el=null;m.video=false;m.ready=false;m.w=m.h=1;
+  gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,m.tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));texDim.delete(m.tex);
+}
+function removeMedia(i){
+  freeMedia(i);
+  if(P.srcA===3+i)P.srcA=0;
+  if(P.srcB===3+i)P.srcB=1;
+  labels();sync();
+}
+function loadMedia(i,f){
+  freeMedia(i);
+  const m=media[i],tok=m.tok;
+  m.url=URL.createObjectURL(f);
   const ok=()=>{
     m.ready=true;
     if(P.srcA!==3+i&&P.srcB!==3+i)P.srcB=3+i;
     labels();msg.textContent='Mídia '+(i+1)+': '+f.name.slice(0,40);setTimeout(()=>msg.textContent='',3000);
   };
-  const bad=()=>{msg.textContent='Não consegui abrir este arquivo.';setTimeout(()=>msg.textContent='',3500)};
-  if(f.type.startsWith('video/')){
-    const v2=document.createElement('video');v2.muted=true;v2.loop=true;v2.playsInline=true;
-    v2.onloadeddata=()=>{if(m.tok!==tok)return;m.el=v2;m.video=true;m.w=v2.videoWidth||1;m.h=v2.videoHeight||1;v2.play().catch(()=>{});ok()};
-    v2.onerror=()=>{if(m.tok===tok)bad()};v2.src=m.url;
-  }else{
-    const im=new Image();
-    im.onload=()=>{
-      if(m.tok!==tok)return;
-      const k=Math.min(1,2048/Math.max(im.width,im.height));
-      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);
-      gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,m.tex);
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);texDim.delete(m.tex);
-      m.el=null;m.video=false;m.w=c.width;m.h=c.height;ok();
-    };
-    im.onerror=()=>{if(m.tok===tok)bad()};im.src=m.url;
-  }
+  const bad=why=>{removeMedia(i);msg.textContent='Não abriu: '+why+'.';setTimeout(()=>msg.textContent='',6000)};
+  const tryVideo=()=>{
+    const v2=document.createElement('video');v2.muted=true;v2.loop=true;v2.playsInline=true;v2.preload='auto';
+    const to=setTimeout(()=>{if(m.tok===tok&&!m.ready)bad('o vídeo não respondeu')},15000);
+    v2.onloadeddata=()=>{clearTimeout(to);if(m.tok!==tok)return;m.el=v2;m.video=true;m.w=v2.videoWidth||1;m.h=v2.videoHeight||1;v2.play().catch(()=>{});ok()};
+    v2.onerror=()=>{clearTimeout(to);if(m.tok===tok)bad(v2.error&&v2.error.code===3?'falha ao decodificar (tente resolução menor)':'formato ou codec não suportado neste aparelho')};
+    // gravações sem duração no cabeçalho podem parar no fim em vez de repetir
+    v2.onended=()=>{v2.currentTime=0;v2.play().catch(()=>{})};
+    v2.src=m.url;v2.load();v2.play().catch(()=>{}); // alguns celulares só carregam dados depois do play
+  };
+  // o tipo informado pelo sistema pode vir vazio ou genérico: vale também a extensão
+  const isImage=f.type.startsWith('image/')||/\.(png|jpe?g|gif|webp|bmp|avif|svg)$/i.test(f.name);
+  if(!isImage){tryVideo();return}
+  const im=new Image();
+  im.onload=()=>{
+    if(m.tok!==tok)return;
+    const k=Math.min(1,2048/Math.max(im.width,im.height));
+    const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    gl.activeTexture(gl.TEXTURE3+i);gl.bindTexture(gl.TEXTURE_2D,m.tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c);texDim.delete(m.tex);
+    m.w=c.width;m.h=c.height;ok();
+  };
+  im.onerror=()=>{if(m.tok===tok)bad('imagem inválida')};im.src=m.url;
 }
 [1,2].forEach(n=>{
   $('#bmedia'+n).onclick=()=>$('#mfile'+n).click();
+  $('#brm'+n).onclick=()=>removeMedia(n-1);
   $('#mfile'+n).onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadMedia(n-1,f)};
 });
 
