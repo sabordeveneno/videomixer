@@ -82,6 +82,9 @@ summary{cursor:pointer;color:var(--mut)}
 .okb{color:#7ddc7d}.wb{color:var(--star)}
 h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h4.cfg.fold.closed::before{content:"▸ "}.fc{display:none!important}
 /* interface enxuta */
+/* arrastar um knob não seleciona texto; só os campos de digitação permitem */
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 .col .row button{flex:1;min-width:0;padding:2px;font-size:11px}.col .row button[id^=brm]{flex:0 0 26px}
 #plist{flex:1}
 .tabs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
@@ -2315,11 +2318,11 @@ async function startCFR(mbp){
   rec0=performance.now();nWrit=0;cfrAll=CFG.recAll;cfr=true;
   return true;
 }
-function pushFrame(){
+function pushFrame(dur=1){
   const f=new VideoFrame(cv,{timestamp:Math.round(nWrit*1e6/recFps)});
-  const smp=new MB.VideoSample(f,{timestamp:nWrit/recFps,duration:1/recFps});
+  const smp=new MB.VideoSample(f,{timestamp:nWrit/recFps,duration:dur/recFps});
   const pr=vsrc.add(smp).catch(e=>{recErr=recErr||e}).then(()=>{try{smp.close()}catch(e){}inflight.delete(pr)});
-  inflight.add(pr);nWrit++;
+  inflight.add(pr);nWrit+=dur;
 }
 function capture(){
   if(!cfr||!vsrc)return;
@@ -2328,7 +2331,7 @@ function capture(){
     if(cfrAll){pushFrame();return}
     const n=Math.floor((performance.now()-rec0)*recFps/1000);
     let k=0;
-    while(nWrit<=n&&k<5&&inflight.size<40){pushFrame();k++}
+    while(nWrit<=n&&k<3&&inflight.size<40){pushFrame(k===2?n-nWrit+1:1);k++}
   }catch(e){cfrFail(e.message||String(e))}
 }
 recBtn.onclick=async()=>{
@@ -2398,10 +2401,12 @@ function loadMedia(i,f){
   const tryVideo=()=>{
     const v2=document.createElement('video');v2.muted=true;v2.loop=true;v2.playsInline=true;v2.preload='auto';
     const to=setTimeout(()=>{if(m.tok===tok&&!m.ready)bad('o vídeo não respondeu')},15000);
-    v2.onloadeddata=()=>{clearTimeout(to);if(m.tok!==tok)return;m.el=v2;m.video=true;m.w=v2.videoWidth||1;m.h=v2.videoHeight||1;v2.play().catch(()=>{});ok()};
+    v2.onloadeddata=()=>{clearTimeout(to);if(m.tok!==tok)return;m.el=v2;m.video=true;
+      if(v2.duration===Infinity){v2.addEventListener('timeupdate',()=>{v2.currentTime=0},{once:true});v2.currentTime=1e101}
+      m.w=v2.videoWidth||1;m.h=v2.videoHeight||1;v2.play().catch(()=>{});ok()};
     v2.onerror=()=>{clearTimeout(to);if(m.tok===tok)bad(v2.error&&v2.error.code===3?'falha ao decodificar (tente resolução menor)':'formato ou codec não suportado neste aparelho')};
     // gravações sem duração no cabeçalho podem parar no fim em vez de repetir
-    v2.onended=()=>{v2.currentTime=0;v2.play().catch(()=>{})};
+    v2.onended=()=>{if(v2._off!==undefined)return;v2.currentTime=0;v2.play().catch(()=>{})};
     v2.src=m.url;v2.load();v2.play().catch(()=>{}); // alguns celulares só carregam dados depois do play
   };
   // o tipo informado pelo sistema pode vir vazio ou genérico: vale também a extensão
@@ -2613,7 +2618,7 @@ $('#kall').onchange=()=>{
 [1,2].forEach(n=>{
   $('#bmr'+n).onclick=()=>{
     const m=media[n-1];
-    if(m.video&&m.el){m.el.currentTime=0;m.el.play().catch(()=>{})}
+    if(m.video&&m.el){m.el._off=undefined;m.el.currentTime=0;m.el.play().catch(()=>{})}
     else{msg.textContent='A mídia '+n+' não é um vídeo.';setTimeout(()=>msg.textContent='',2500)}
   };
 });
@@ -3050,10 +3055,28 @@ let syncLoss={t0:0,d:0};
 function syncCut(){const d=(lastE&&lastE.slos)||0;if(d>0){syncLoss={t0:performance.now(),d};kick(.8)}}
 ['sA','sB'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{const tx=el.selectedOptions[0]?el.selectedOptions[0].text:'';if(/c[âa]mera|m[ií]dia|osc/i.test(tx)&&(!/osc/i.test(tx)||(lastE&&lastE.oscdrift>0)||/c[âa]mera|m[ií]dia/i.test(tx)))syncCut()})});
 {const sw=document.querySelector('#swap,[data-t="swap"]');if(sw)sw.addEventListener('click',syncCut)}
+// em "Todos os quadros" cada vídeo é posicionado no instante simulado, na velocidade original, seja qual for o fps dele
+let seekSince=0;
+function syncMedia(all,next){
+  let wait=false;
+  for(const m of media){
+    const v=m.video&&m.ready&&m.el;if(!v)continue;
+    if(!all){if(v._off!==undefined){v._off=undefined;v.play().catch(()=>{})}continue}
+    if(v._off===undefined){v.pause();v._off=v.currentTime-simT;v._want=undefined}
+    const d=v.duration,x=v._off+next+.001,want=Number.isFinite(d)&&d>0?x%d:x;
+    if(v._want!==want){v._want=want;v.currentTime=want}
+    if(v.seeking)wait=true;else v._nf=1;
+  }
+  if(!wait){seekSince=0;return true}
+  if(!seekSince)seekSince=performance.now();
+  if(performance.now()-seekSince<3000)return false;
+  seekSince=0;return true; // um vídeo travado não pode parar a gravação
+}
 function frame(ms){
   if(gl.isContextLost()){requestAnimationFrame(frame);return}
   const all=cfr&&cfrAll;
   if(ms<nextMs-4||(all&&(!vsrc||inflight.size>6))){requestAnimationFrame(frame);return}
+  if(!syncMedia(all,simT+1/recFps)){requestAnimationFrame(frame);return}
   const per=1000/(all?recFps:rate());nextMs=Math.max(nextMs+per,ms+per-4);
   const dtSim=all?1/recFps:Math.min(Math.max((ms-lastMs)/1000,0),.1);lastMs=ms;
   simT+=dtSim;const t=simT;tt=t;frameN++;resize();
