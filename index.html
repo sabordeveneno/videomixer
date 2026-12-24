@@ -934,8 +934,8 @@ function apply(o){
   KEYS.forEach(k=>{if(SL[k])setSlider(k,full[k],'temp');else P[k]=full[k]});
   P.lfo=(Array.isArray(full.lfo)?full.lfo:DEF.lfo).slice(0,12).map(x=>Object.assign({},LFN,x));
   P.aud=[0,1,2].map(i=>Object.assign({},DEF.aud[i],full.aud[i]||{d:0}));
-  if(P.srcA>=3&&P.srcA<5&&!media[P.srcA-3].ready)P.srcA=0;
-  if(P.srcB>=3&&P.srcB<5&&!media[P.srcB-3].ready)P.srcB=1;
+  if(P.srcA>=3&&P.srcA<5&&!media[P.srcA-3].ready)P.srcA=1;
+  if(P.srcB>=3&&P.srcB<5&&!media[P.srcB-3].ready)P.srcB=2;
   if(P.srcA===5||P.srcA>8)P.srcA=0;
   if(P.srcB===5||P.srcB>8)P.srcB=1;
   sync();setSwatch();syncLfo();syncAud();
@@ -3024,7 +3024,7 @@ function organic(E,time,dt){
   const antes=ORG.v,dest=Math.min(1,alvo+.12*carga);
   ORG.v+=(dest-ORG.v)*(1-Math.exp(-dt/(dest>ORG.v?.08:.7)));
   const w=ORG.v;
-  E.dfs=alvo>0||w>.15?w:0;E.vsag=.25*w*(1+k*.3*R);
+  E.dfs=w>.002?w:0;E.vsag=.25*w*(1+k*.3*R);
   if(E.dfs>0){E.ccon*=1-.45*E.dfs;E.csat*=1-.85*E.dfs;E.sjit=(E.sjit||0)+.5*E.dfs*E.dfs;E.bsv=Math.max(E.bsv,.55*E.dfs*E.dfs)}
   // AFC como mola amortecida: leva o tranco, passa do ponto e volta balançando
   const n=E.afc||0,om=6.28318*(2.6-1.7*n),z=.65-.5*n;
@@ -3059,10 +3059,13 @@ function syncCut(){const d=(lastE&&lastE.slos)||0;if(d>0){syncLoss={t0:performan
 let seekSince=0;
 function syncMedia(all,next){
   let wait=false;
-  for(const m of media){
+  // em uso: entradas A e B (inclui o PiP, que vem de uma delas), com os valores modulados do último quadro
+  const usa=i=>[lastE&&lastE.srcA,lastE&&lastE.srcB,P.srcA,P.srcB].includes(3+i);
+  for(const [i,m] of media.entries()){
     const v=m.video&&m.ready&&m.el;if(!v)continue;
     if(!all){if(v._off!==undefined){v._off=undefined;v.play().catch(()=>{})}continue}
     if(v._off===undefined){v.pause();v._off=v.currentTime-simT;v._want=undefined}
+    if(!usa(i))continue; // o _off já fixado mantém a linha do tempo quando ela voltar a ser usada
     const d=v.duration,x=v._off+next+.001,want=Number.isFinite(d)&&d>0?x%d:x;
     if(v._want!==want){v._want=want;v.currentTime=want}
     if(v.seeking)wait=true;else v._nf=1;
