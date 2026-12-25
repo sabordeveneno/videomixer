@@ -477,6 +477,11 @@ const defs=[
  ['#','Bend: retroalim.'],
  ['bfb','Ganho',-2,2,.02,0],
  ['bfbd','Atraso (ns)',70,1000,10,140],
+ ['bfbl','Corte grave (kHz)',10,1000,5,60],
+ ['bfbh','Corte agudo (MHz)',.3,8,.1,4.2],
+ ['bres','Ressonância de cor',0,1,.01,0],
+ ['bslew','Slew rate lento',0,1,.01,0],
+ ['bfr','Quadro anterior',-1.5,1.5,.02,0],
  ['#','Bend: terra'],
  ['bgnd','Intensidade',0,1,.01,0],
  ['#','Bend: clamp'],
@@ -489,9 +494,13 @@ const defs=[
  ['bsv','Vídeo',0,1,.01,0],
  ['bsth','Nível de corte',0,1,.01,.25],
  ['bsa','Microfone',0,1,.01,0],
+ ['tagc','AGC da TV',0,1,.01,0],
+ ['tcl','Clamp da TV',0,1,.01,0],
  ['#','Bend: contato'],
  ['bct','Falhas',0,1,.01,0],
  ['bctr','Ritmo (/s)',.5,30,.5,8],
+ ['bcr','Resistência',0,1,.01,0],
+ ['bbody','Corpo (ao tocar)',0,1,.01,0],
  ['#','Bend: deflexão'],
  ['dfx','Horizontal',0,1,.01,0],
  ['dfy','Vertical',0,1,.01,0],
@@ -502,6 +511,8 @@ const defs=[
  ['pdlf','Fase (°)',-180,180,1,0],
  ['#','Bend: alimentação'],
  ['pwr','Intensidade',0,1,.01,0],
+ ['bsag','Queda da fonte',0,1,.01,0],
+ ['bheat','Aquecimento',0,1,.01,0],
  ['#','Imagem'],
  ['cbri','Brilho',-.5,.5,.005,0],
  ['ccon','Contraste',0,2,.01,1],
@@ -1484,6 +1495,7 @@ void main(){
 const SGS=HEAD+COMMON+`
 uniform sampler2D tex;uniform vec2 res;
 uniform float stp,ns,fseq,ilaceon,fld;
+uniform sampler2D msr;uniform float mhas,tagc,tcl;
 uniform float dith;
 uniform float t,bwy,bwi,bwq,cdel,snr,clines,sube,subl,npul,ghost,ghostd,ckill,ckon,ghpol,ghost2,ghostp,nyq,sbeat,cdang,cdgy,sstd,schain,sdec,senc,njit,bpll,sdg,sdp,cabl,cabt,bxf,bxj;
 float nA,wl,wc,dph=0.;
@@ -1645,42 +1657,97 @@ void main(){
     }
     if(h(vec2(ep,3.))<npul*.08)o.x+=(cn(v,1.,13.+ep)-.5)*.8;
   }
+  if(mhas>.5){
+    float e=texture2D(msr,vec2(.25,v.y)).r;vec4 b=texture2D(msr,vec2(.75,v.y));
+    float amp=b.r*4.,ph=(b.g-.5)*6.28318;
+    ph+=e*e*6.*(h(vec2(floor(v.y*clines/6.),floor(t*20.)))-.5); // porta do burst fora do lugar
+    float g=smoothstep(.15,.4,amp)/clamp(amp,.5,2.); // ACC e color killer
+    if(sstd>.5){g*=max(0.,cos(ph));ph=0.;} // PAL troca erro de fase por perda de saturação
+    float c=cos(ph),q=sin(ph);o.yz=g*vec2(c*o.y-q*o.z,q*o.y+c*o.z);
+    if(tagc>0.){float d=0.;for(int i=0;i<8;i++)d+=texture2D(msr,vec2(.25,(float(i)+.5)/8.)).g;
+      float k=mix(1.,clamp(.5/max(d/8.,.05),.45,2.2),tagc);o*=k;}
+    if(tcl>0.){float m=0.,ws=0.;for(int i=1;i<=16;i++){float f=float(i)/16.,w=exp(-3.*f);
+      m+=w*(texture2D(msr,vec2(.25,min(v.y+f*(4.+90.*tcl)/clines,1.))).b-.5)*4.;ws+=w;}
+      o.x-=m/ws;}
+  }
   vec3 rgb=sstd>.5?vec3(o.x+1.14*o.y,o.x-.395*o.z-.581*o.y,o.x+2.032*o.z):dec(o);
   if(dith>.5)rgb+=(h(gl_FragCoord.xy+fract(t)*97.)+h(gl_FragCoord.xy*1.37+fract(t)*53.+3.1)-1.)/255.;
   gl_FragColor=vec4(clamp(rgb,0.,1.),1.);
 }`;
-// Circuit bending no composto, entre o codificador e o decodificador (só o canal R; Y/C limpos passam intactos)
-const BND=HEAD+`
-uniform sampler2D tex;uniform float t,ta,clines,bfb,bfbd,bgnd,bclp,bclt;
-float S(vec2 u){float l=floor(u.x);u=vec2(u.x-l,u.y-l/clines);if(u.y>1.)return 0.;return (texture2D(tex,u).r-.45)/.33;}
+// Circuit bending: a linha inteira (sync + burst + vídeo) passa pelo mesmo circuito; cor e sync sofrem por consequência
+const BCOM=HEAD+`
+uniform sampler2D tex;uniform float ta,clines,fsc;
+float en(float x){return x*.33+.45;}float de(float x){return (x-.45)/.33;}
+float S(sampler2D q,vec2 u){float l=floor(u.x);u=vec2(u.x-l,u.y-l/clines);if(u.y>1.)return 0.;return de(texture2D(q,u).r);}
+`;
+// monta a linha de 63,5 µs: blanking, pulso de sync, burst e vídeo ativo
+const BLN=BCOM+`
 void main(){
-  vec4 p=texture2D(tex,v);
-  float s=S(v);
-  // saída do amplificador volta à entrada com atraso; saturação suave limita a oscilação
-  if(bfb!=0.){float d=bfbd*.001/ta;
-    s=S(v-vec2(48.*d,0.));
-    for(int i=47;i>=0;i--){float a=bfb*(s-.35);s=S(v-vec2(float(i)*d,0.))+a/(1.+abs(a));}}
-  // capacitor de acoplamento: o nível DC da linha passa a depender do que veio antes (inclusive da linha anterior)
+  float P=63.5/ta,B=P-1.,a=v.x*P-B,s=0.;
+  if(a>=0.)s=de(texture2D(tex,vec2(a,v.y)).r);
+  else{float k=(a+B)/B;if(k>.12&&k<.55)s=-.4;else if(k>.6&&k<.9)s=.2*sin(6.28318*fsc*ta*a);}
+  gl_FragColor=vec4(en(s),0.,0.,1.);
+}`;
+// uma volta do laço de realimentação; o amplificador só responde entre os dois cortes
+const BFB=BCOM+`
+uniform sampler2D hist;uniform float bfb,bfbd,bfbl,bfbh,bres;
+void main(){
+  float P=63.5/ta,d=bfbd*.001/ta/P,sg=.132/bfbh/ta/P,tau=.159*1000./bfbl/ta/P;
+  float lp=0.,lw=0.,dc=0.,dw=0.;
+  for(int i=-4;i<=4;i++){float k=float(i)*.6,w=exp(-.5*k*k);lp+=w*S(hist,v-vec2(d+k*sg,0.));lw+=w;}
+  for(int i=0;i<8;i++){float k=(float(i)+.5)*.375,w=exp(-k);dc+=w*S(hist,v-vec2(d+k*tau,0.));dw+=w;}
+  float bp=0.,bw=0.,T4=.25/(fsc*ta*P);
+  for(int i=-8;i<=8;i++){float k=float(i),w=exp(-k*k/24.);bp+=w*cos(1.570796*k)*S(hist,v-vec2(d+k*T4,0.));bw+=w;}
+  float a=bfb*(lp/lw-dc/dw+bres*2.*bp/bw);
+  gl_FragColor=vec4(en(S(tex,v)+a/(1.+abs(a))),0.,0.,1.);
+}`;
+// capacitor de acoplamento e terra solto. tex = linha original, hist = linha depois da realimentação
+const BND=BCOM+`
+uniform sampler2D hist,prv;uniform float t,bgnd,bclp,bclt,mains,fps,bslew,bhum,bfr,ns;
+void main(){
+  float P=63.5/ta,dx=1./(ns*P),r=bslew>0.?mix(.5,.025,sqrt(bslew)):4.,s=S(hist,v-vec2(32.*dx,0.));
+  for(int i=31;i>=0;i--)s+=clamp(S(hist,v-vec2(float(i)*dx,0.))-s,-r,r);
+  if(bfr!=0.){float a=bfr*(S(prv,v+vec2(.012+.01*sin(t*.3),2./clines))-.2);s+=a/(1.+abs(a));}
+  s+=bhum*sin(6.28318*(t*(mains-fps)+(1.-v.y)*mains/fps));
   if(bclp>0.){float m=0.,ws=0.;
-    for(int i=1;i<=32;i++){float k=float(i)/32.,w=exp(-3.*k);m+=w*S(v-vec2(k*3.*bclt/ta,0.));ws+=w;}
+    for(int i=1;i<=32;i++){float k=float(i)/32.,w=exp(-3.*k);m+=w*S(tex,v-vec2(k*3.*bclt/ta/P,0.));ws+=w;}
     s-=bclp*(m/ws-.35);}
-  // terra solto: ganho sobe, a referência flutua com o zumbido e o excesso dobra nos limites
   if(bgnd>0.){
-    s=s*(1.+3.*bgnd)+bgnd*.25*sin(6.28318*(v.y*1.3-t*.9));
-    float m=mod(s+.2,2.8);s=(m>1.4?2.8-m:m)-.2;}
-  p.r=clamp(s,-.2,1.2)*.33+.45;
-  gl_FragColor=p;
+    // senoide da rede + picos estreitos do retificador (dois por ciclo, na recarga do capacitor)
+    float ph=6.28318*(t*(mains-fps)+(1.-v.y)*mains/fps);
+    float pk=pow(abs(sin(ph+.35)),40.)-.125;
+    s=s*(1.+1.5*bgnd)+bgnd*(.22*sin(ph)+.6*pk);
+    float m=mod(s+.6,4.);s=(m>2.?4.-m:m)-.6;}
+  gl_FragColor=vec4(en(s),0.,0.,1.);
+}`;
+// recorta o vídeo ativo de volta (Y/C limpos passam intactos). tex = composto original, hist = linha alterada
+const BCR=BCOM+`
+uniform sampler2D hist;
+void main(){float P=63.5/ta;vec4 p=texture2D(tex,v);p.r=en(clamp(de(texture2D(hist,vec2((P-1.+v.x)/P,v.y)).r),-.2,1.2));gl_FragColor=p;}`;
+// o que a TV vê no blanking: x<.5 perda de sync; x>.5 amplitude e fase do burst
+const BMS=BCOM+`
+void main(){
+  float P=63.5/ta,B=P-1.;
+  if(v.x<.5){float tip=0.,po=0.;
+    for(int i=0;i<8;i++){float f=(float(i)+.5)/8.;tip+=S(tex,vec2(B*(.18+.3*f)/P,v.y));po+=S(tex,vec2(B*(.92+.07*f)/P,v.y));}
+    tip/=8.;po/=8.;
+    float e=max(clamp(1.-(po-tip)/.3,0.,1.),.7*smoothstep(.2,.7,abs(po)));
+    gl_FragColor=vec4(e,clamp((po-tip)/.8,0.,1.),clamp(po*.25+.5,0.,1.),1.);return;}
+  float I=0.,Q=0.;
+  for(int i=0;i<32;i++){float a=-B+B*.64+float(i)/(8.*fsc*ta),x=(a+B)/P,s=S(tex,vec2(x,v.y)),p=6.28318*fsc*ta*a;I+=s*sin(p);Q+=s*cos(p);}
+  I/=16.;Q/=16.;
+  gl_FragColor=vec4(clamp(length(vec2(I,Q))/.2/4.,0.,1.),atan(Q,I)/6.28318+.5,0.,1.);
 }`;
 // Separador de sync enganado: 0 mede o vazamento por linha, 1 integra o vertical, 2 reamostra a imagem
 const SYS=HEAD+`
-uniform sampler2D tex,hist,phs,aud;uniform float stp,t,dts,bsv,bsa,bsth,mk;
+uniform sampler2D tex,hist,phs,aud,msr;uniform float stp,t,dts,bsv,bsa,bsth,mk,mhas;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float ph(sampler2D s){vec4 c=texture2D(s,vec2(.5));return c.r+c.g/255.;}
 void main(){
   if(stp<.5){float d=0.;for(int i=0;i<8;i++)d+=step(dot(texture2D(tex,vec2((float(i)+.5)/8.,v.y)).rgb,vec3(.299,.587,.114)),bsth);
-    gl_FragColor=mix(texture2D(hist,v),vec4(d/8.,texture2D(aud,vec2(1.-v.y,.5)).r,0.,1.),mk);return;}
-  if(stp<1.5){float m=0.,a=0.;for(int i=0;i<32;i++){vec4 c=texture2D(tex,vec2(.5,(float(i)+.5)/32.));m+=c.r;a+=abs(c.g-.502);}
-    float drive=bsv*m/32.+bsa*a/8.,sp=max(0.,drive-.35)*2.,p=ph(hist);
+    gl_FragColor=mix(texture2D(hist,v),vec4(d/8.,texture2D(aud,vec2(1.-v.y,.5)).r,mhas*texture2D(msr,vec2(.25,v.y)).r,1.),mk);return;}
+  if(stp<1.5){float m=0.,a=0.,l=0.;for(int i=0;i<32;i++){vec4 c=texture2D(tex,vec2(.5,(float(i)+.5)/32.));m+=c.r;a+=abs(c.g-.502);l+=c.b;}
+    float drive=bsv*m/32.+bsa*a/8.+l/32.,sp=max(0.,drive-.35)*2.,p=ph(hist);
     if(sp>0.)p=fract(p+sp*dts);else{float k=dts*1.5;p=p>.5?p+min(1.-p,k):p-min(p,k);p=fract(p);} // sem vazamento, volta a travar
     float x=p*255.;gl_FragColor=vec4(floor(x)/255.,fract(x),0.,1.);return;}
   float y=mod(v.y+ph(phs)*1.06,1.06);
@@ -1688,9 +1755,10 @@ void main(){
   // AFC (volante): o erro horizontal se acumula das linhas anteriores (acima)
   float o=0.,ws=0.;
   for(int k=0;k<24;k++){float w=exp(-float(k)/5.);vec4 c=texture2D(hist,vec2(.5,min(y+float(k)/256.,1.)));
-    o+=w*(bsv*.14*c.r+bsa*.6*(c.g-.502));ws+=w;}
+    o+=w*(bsv*.14*c.r+bsa*.6*(c.g-.502)+.16*c.b);ws+=w;}
   float ln=floor(y*256.),e=texture2D(hist,vec2(.5,y)).r;
   o=o/ws+bsv*step(.6,e)*(hs(vec2(ln,floor(t*30.)))-.5)*.08;
+  o+=texture2D(hist,vec2(.5,y)).b*(hs(vec2(ln,floor(t*30.)+7.))-.5)*.06;
   float x=mod(v.x+o,1.17);
   gl_FragColor=x>1.?vec4(0.,0.,0.,1.):vec4(texture2D(tex,vec2(x,y)).rgb,1.);
 }`;
@@ -2051,7 +2119,7 @@ void main(){
   a/=ws;
   gl_FragColor=vec4(bq>.5?sqrt(a):a,1.);
 }`;
-const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),psy=prog(SYS);
+const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),pbln=prog(BLN),pbfb=prog(BFB),pbcr=prog(BCR),pbms=prog(BMS),psy=prog(SYS);
 function L(p,n){let l=p.c[n];if(l===undefined)l=p.c[n]=gl.getUniformLocation(p,n);return l}
 const U=(p,n,a,b,c)=>{
   const l=L(p,n);if(l===null)return;
@@ -2837,7 +2905,30 @@ function stage(p,dst,inTex,histTex,setup,name){
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   qEnd();
 }
+let bendM=null;
+function bendPass(src,E,n,lines,key){
+  const pal=E.sstd>.5&&E.sstd<1.5,ta=pal?52:52.6,m=Math.round(n*63.5/ta);
+  if(!T.BN||T.BN.key!==key){
+    if(T.BN){const old=Object.values(T.BN).filter(r=>r&&r.t);old.forEach(r=>{gl.deleteTexture(r.t);gl.deleteFramebuffer(r.f)});fbo=fbo.filter(r=>!old.includes(r))}
+    gl.activeTexture(gl.TEXTURE7);const mk=w=>Object.assign(mkRT(w,lines),{w,h:lines});
+    T.BN={key,out:mk(n),ln:mk(m),a:mk(m),b:mk(m),end:mk(m),end2:mk(m),ms:mk(2)};
+  }
+  const B=T.BN,com=p=>{U(p,'ta',ta);U(p,'clines',lines);U(p,'fsc',E.sstd>1.5?3.575611:(pal?4.43361875:3.579545))};
+  stage(pbln,B.ln,src,null,()=>com(pbln),'Bend');
+  let fb=B.ln.t;
+  if(E.bfb!==0){const pp=[B.a,B.b];for(let i=0;i<12;i++){const d=pp[i&1];
+    stage(pbfb,d,B.ln.t,fb,()=>{com(pbfb);['bfb','bfbd','bfbl','bfbh','bres'].forEach(k=>U(pbfb,k,E[k]))},'Bend');fb=d.t}}
+  const prv=B.end2;B.end2=B.end;B.end=prv; // troca: end2 guarda o quadro anterior
+  stage(pbnd,B.end,B.ln.t,fb,()=>{com(pbnd);['bgnd','bclp','bclt','bslew','bfr'].forEach(k=>U(pbnd,k,E[k]));U(pbnd,'bhum',E.bhum||0);U(pbnd,'ns',n);
+    gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,B.end2.t);gl.uniform1i(L(pbnd,'prv'),3);U(pbnd,'t',tt);U(pbnd,'mains',pal?50:60);U(pbnd,'fps',pal?50:59.94)},'Bend');
+  stage(pbcr,B.out,src,B.end.t,()=>com(pbcr),'Bend');
+  stage(pbms,B.ms,B.end.t,null,()=>com(pbms),'Bend');
+  bendM=B.ms.t;
+  return B.out.t;
+}
+function bindMsr(p){gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,bendM||blankTex);gl.uniform1i(L(p,'msr'),5);U(p,'mhas',bendM?1:0)}
 function ntsc(o,E){
+  bendM=null;
   if(E.schain<.5&&E.snr>76.8&&E.npul<=0&&!E.cdel&&!E.cabl&&!E.njit&&E.bwy>=6&&E.bwi>=3&&E.bwq>=3)return o;
   const lines=Math.max(2,Math.round(E.clines)),n=(E.sstd>.5&&E.sstd<1.5)?922:753,key=n+'x'+lines;
   if(!T.N||T.N.key!==key){
@@ -2846,19 +2937,12 @@ function ntsc(o,E){
     T.N=[0,1].map(()=>Object.assign(mkRT(n,lines),{w:n,h:lines}));T.N.key=key;
   }
   const out=rt('S',1);
-  const bend=E.schain>1.5&&(E.bfb!==0||E.bgnd>0||E.bclp>0);
+  const bend=E.schain>1.5&&(E.bfb!==0||E.bgnd>0||E.bclp>0||E.bslew>0||E.bfr!==0||E.bhum>0);
   let prev=o;
   [T.N[0],T.N[1],out].forEach((dst,i)=>{
-    stage(psg,dst,prev,null,()=>{SGK.forEach(k=>U(psg,k,E.cabl>0&&(k==='bwy'||(E.schain<.5&&(k==='bwi'||k==='bwq')))?Math.min(E[k],Math.pow(333/E.cabl,2)):E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',i);U(psg,'ilaceon',(P.ilaceon&&P.crton)?1:0)},['Sinal enc','Sinal Y/C','Sinal FIR'][i]);
+    stage(psg,dst,prev,null,()=>{SGK.forEach(k=>U(psg,k,E.cabl>0&&(k==='bwy'||(E.schain<.5&&(k==='bwi'||k==='bwq')))?Math.min(E[k],Math.pow(333/E.cabl,2)):E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',i);bindMsr(psg);U(psg,'tagc',E.tagc);U(psg,'tcl',E.tcl);U(psg,'ilaceon',(P.ilaceon&&P.crton)?1:0)},['Sinal enc','Sinal Y/C','Sinal FIR'][i]);
     prev=dst.t;
-    if(i===0&&bend){
-      if(!T.BN||T.BN.key!==key){
-        if(T.BN){gl.deleteTexture(T.BN.t);gl.deleteFramebuffer(T.BN.f);fbo=fbo.filter(r=>r!==T.BN)}
-        gl.activeTexture(gl.TEXTURE7);T.BN=Object.assign(mkRT(n,lines),{w:n,h:lines,key});
-      }
-      stage(pbnd,T.BN,prev,null,()=>{['bfb','bfbd','bgnd','bclp','bclt'].forEach(k=>U(pbnd,k,E[k]));U(pbnd,'ta',(E.sstd>.5&&E.sstd<1.5)?52:52.6);U(pbnd,'clines',lines)},'Bend');
-      prev=T.BN.t;
-    }
+    if(i===0&&bend)prev=bendPass(prev,E,n,lines,key);
   });
   return out.t;
 }
@@ -2982,7 +3066,7 @@ function syncSep(src,E){
   upAud(E.bsa>0);
   if(!T.SY){gl.activeTexture(gl.TEXTURE7);const m=(w,h)=>Object.assign(mkRT(w,h),{w,h});T.SY={L:[m(1,256),m(1,256)],li:0,P:[m(1,1),m(1,1)]}}
   const SY=T.SY,OUT=rt('So',1);
-  const set=i=>()=>{U(psy,'stp',i);U(psy,'dts',lastDt);U(psy,'mk',E.afc>0?1-Math.exp(-lastDt/(.15*E.afc)):1);['bsv','bsa','bsth'].forEach(k=>U(psy,k,E[k]));
+  const set=i=>()=>{U(psy,'stp',i);bindMsr(psy);U(psy,'dts',lastDt);U(psy,'mk',E.afc>0?1-Math.exp(-lastDt/(.15*E.afc)):1);['bsv','bsa','bsth'].forEach(k=>U(psy,k,E[k]));
     gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(psy,'aud'),4);
     if(i===2){gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,SY.P[syi].t);gl.uniform1i(L(psy,'phs'),3)}};
   const LA=SY.L[SY.li],LB=SY.L[1-SY.li];SY.li=1-SY.li;
@@ -2992,13 +3076,29 @@ function syncSep(src,E){
   return OUT.t;
 }
 // mau contato: abre e fecha os bends, com repique no começo de cada falha
+function supply(E){
+  const dt=lastDt,load=Math.min(1,Math.abs(E.bfb)/1.5+E.bgnd*.7+E.bclp*.4+Math.abs(E.bfr)*.6);
+  // oscilador de relaxação: a carga derruba a tensão, o circuito enfraquece, a fonte recupera e recomeça
+  ORG.q+=(load*(1-.85*ORG.d)-ORG.q)*(1-Math.exp(-dt/.6));
+  if(ORG.q>.45)ORG.low=true;else if(ORG.q<.2)ORG.low=false;
+  ORG.d+=((ORG.low?1:0)-ORG.d)*(1-Math.exp(-dt/(ORG.low?.18:.5)));
+  const d=ORG.d*(E.bsag||0);
+  ORG.heat+=(load-ORG.heat)*(1-Math.exp(-dt/40));
+  const h=ORG.heat*(E.bheat||0);
+  E.bfb*=(1-.8*d)*(1+.4*h);E.bfbd*=1+.35*h+.2*d;E.bxf+=25*d+10*h;E.pwr=Math.min(1,E.pwr+.45*d);
+  ORG.tc+=((touching?1:0)-ORG.tc)*(1-Math.exp(-dt/.2));
+  const body=ORG.tc*(E.bbody||0);E.bfbh/=1+4*body;E.bhum=.35*body;
+}
 function contact(E,time){
-  let on=!P.bopen;
-  if(on&&E.bct>0){const x=time*E.bctr,n=Math.floor(x),q=Math.sin(n*12.9898)*43758.5453;
-    if(q-Math.floor(q)<E.bct)on=x-n<.25?Math.random()<.5:false}
-  const vivo=on||touching;
-  if(vivo!==ORG.on){ORG.on=vivo;if(E.bsv>0||E.bsa>0||E.pwr>0||E.bfb||E.bgnd>0||E.bclp>0)kick(.35)}
-  if(!on&&!touching){for(const k of ['bfb','bgnd','bclp','bxf','bxj','bsv','bsa','dfx','dfy','dfa','pdlf','pwr'])E[k]=0;E.pdlg=1}
+  let g=P.bopen?0:1,tau=.04;
+  if(g&&E.bct>0){const x=time*E.bctr,n=Math.floor(x),q=Math.sin(n*12.9898)*43758.5453,r=q-Math.floor(q);
+    if(r<E.bct){g=(r/E.bct)**2;if(x-n<.25)g*=Math.random();tau=.02}} // cada falha para numa resistência diferente
+  if(touching){g=1;tau=.18}else if(P.bopen)tau=.12;
+  g/=1+9*(E.bcr||0)**2;
+  ORG.c+=(g-ORG.c)*(1-Math.exp(-lastDt/tau));
+  const c=ORG.c<.002?0:ORG.c,vivo=c>.5;
+  if(vivo!==ORG.on){ORG.on=vivo;if(E.bsv>0||E.bsa>0||E.pwr>0||E.bfb||E.bgnd>0||E.bclp>0)kick(.35*Math.abs(g-c))}
+  for(const k of ['bfb','bgnd','bclp','bxf','bxj','bsv','bsa','dfx','dfy','dfa','pdlf','pwr','bres','bslew','bfr'])E[k]*=c;E.pdlg=1+(E.pdlg-1)*c;
 }
 {const b=$('#btouch');
   b.addEventListener('pointerdown',e=>{touching=true;b.setPointerCapture(e.pointerId)});
@@ -3009,7 +3109,7 @@ function contact(E,time){
   addEventListener('blur',()=>{touching=false});
 }
 // estado do aparelho: o que muda aqui tem memória e afeta várias etapas juntas
-const ORG={temp:0,rede:0,v:0,hx:0,hv:0,vy:0,vv:0,on:true};
+const ORG={temp:0,rede:0,v:0,hx:0,hv:0,vy:0,vv:0,on:true,c:1,q:0,d:0,low:false,heat:0,tc:0};
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(6.28318*Math.random())}
 function ou(x,tau,dt){const a=Math.exp(-dt/tau);return x*a+Math.sqrt(1-a*a)*gauss()}
 function organic(E,time,dt){
@@ -3036,7 +3136,7 @@ function organic(E,time,dt){
 }
 // tranco no sync (troca de fonte, contato que abre ou fecha)
 function kick(f){const n=(curE&&curE.afc)||0;ORG.hv+=(Math.random()<.5?-1:1)*f*n*1.6;ORG.vv+=f*n*.9}
-const BENDS=['bfb','bfbd','bgnd','bclp','bclt','bxf','bxj','bsv','bsth','bsa','bct','bctr','dfx','dfy','dff','dfa','pdlg','pdlf','pwr'];
+const BENDS=['bres','bslew','bfr','tagc','tcl','bbody','bsag','bheat','bfb','bfbd','bfbl','bfbh','bcr','bgnd','bclp','bclt','bxf','bxj','bsv','bsth','bsa','bct','bctr','dfx','dfy','dff','dfa','pdlg','pdlf','pwr'];
 let SCN={},scnArm=false;try{SCN=JSON.parse(localStorage.getItem('mixer.scenes'))||{}}catch(e){}
 function scnApply(v){for(const k of BENDS)setSlider(k,Number.isFinite(v[k])?v[k]:+defs.find(d=>d[0]===k)[5],'temp');P.bopen=v.bopen?1:0;sync()}
 for(const n of [1,2,3])$('#scn'+n).onclick=()=>{
@@ -3085,7 +3185,7 @@ function frame(ms){
   simT+=dtSim;const t=simT;tt=t;frameN++;resize();
   lastDt=Math.min(.1,Math.max(.004,dtSim));
   const E=modulate(dtSim);curE=lastE=E;
-  contact(E,t);organic(E,t,dtSim);
+  contact(E,t);supply(E);organic(E,t,dtSim);
   if(syncLoss.d>0){const a=1-(performance.now()-syncLoss.t0)/1000/syncLoss.d;if(a>0){E.sroll=1.6;E.shold=(E.shold||0)+.5*a;E.sjit=(E.sjit||0)+.5*a}else syncLoss.d=0}
   perTime(E);txlhNow=E.txlh;if(frameN%6===0)drawText();
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
@@ -3143,7 +3243,7 @@ function frame(ms){
     o=ntsc(o,E);
   }
   fbSig=o;
-  if(E.bsv>0||E.bsa>0)o=syncSep(o,E);
+  if(E.bsv>0||E.bsa>0||bendM)o=syncSep(o,E);
   if(P.crton){
     const CC=rt('C',2),cd=CC[ci];
     if(E.psag>0)avgPass(o,1);
