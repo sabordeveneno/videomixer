@@ -268,8 +268,6 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_cmsk"></div>
         <h4 class="cfg">Convergência</h4>
         <div class="grid" id="g_cconv"></div>
-        <h4 class="cfg">Geometria</h4>
-        <div class="grid" id="g_cgeo"></div>
         <h4 class="cfg">Vidro</h4>
         <div class="grid" id="g_glass"></div>
         <h4 class="cfg">Sync</h4>
@@ -279,10 +277,6 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
       </section>
       <section data-pane="cam">
         <div class="row"><button data-t="vcam" aria-pressed="false">Filmar a TV</button></div>
-        <h4 class="cfg">Lensfun</h4>
-        <div class="row"><label class="sel">Lente <select id="lens"></select></label></div>
-        <div class="row"><label class="sel">Focal (mm) <span id="lfv"></span><input type="range" id="lfoc" step=".1"></label><label class="sel">Abertura f/ <span id="lav"></span><input type="range" id="lap" step=".1"></label></div>
-        <p class="hint" id="lbadge"></p>
         <h4 class="cfg">Quadro</h4>
         <div class="row"><label class="sel">Bordas <select id="cedge"></select></label></div>
         <div class="grid" id="g_frame"></div>
@@ -515,6 +509,9 @@ const defs=[
  ['cgtc','Desvio de corte',-1,1,.01,0],
  ['ctemp','Temp. cor',-1,1,.01,0],
  ['#','Feixe e fósforo'],
+ ['cscan','Scanlines',0,2,.01,1],
+ ['chs','Spot horiz.',0,2,.01,.25],
+ ['cfoc','Foco cantos',0,2,.01,.3],
  ['cbloom','Glow',0,1,.01,.06],
  ['cbsize','Raio glow',1,24,.5,5],
  ['ptau','Fósforo τ (ms, P22)',0,80,.5,2],
@@ -530,15 +527,6 @@ const defs=[
  ['cconv','Converg. (mm)',0,3,.01,.3],
  ['cpure','Pureza',0,1,.01,.03],
  ['cdome','Doming',0,1,.01,.05],
- ['#','Geometria e foco'],
- ['covs','Overscan (%)',0,15,.1,5],
- ['crot','Rot. raster',-.1,.1,.001,0],
- ['cpin','Almofada',-1,1,.01,0],
- ['cyk','Trapézio',-1,1,.01,0],
- ['cbow','Arco',-1,1,.01,0],
- ['cscan','Scanlines',0,2,.01,1],
- ['cfoc','Foco cantos',0,2,.01,.3],
- ['chs','Spot horiz.',0,2,.01,.25],
  ['#','Sync'],
  ['sroll','Roll vertical',-1,1,.01,0],
  ['shold','Hold horizontal',-1,1,.01,0],
@@ -547,10 +535,7 @@ const defs=[
  ['slum','Luma → linha',0,1,.01,0],
  ['clampd','Clamp escorrega',0,1,.01,0],
  ['#','Vidro'],
- ['cdiag','Polegadas',9,36,1,20],
  ['crad','Raio (cm)',0,400,5,150],
- ['cdist','Distância (cm)',30,300,5,100],
- ['cglassz','Zoom',.8,8,.01,1],
  ['cglassb','Bordas escuras',0,1,.01,.12],
  ['cglsoft','Desfoque',0,1,.01,.08],
  ['cglhalo','Halo',0,1,.01,.02],
@@ -568,8 +553,6 @@ const defs=[
  ['oy','Desl. Y',-.02,.02,.0005,0],
  ['cyaw','Girar p/ lado (°)',-70,70,.5,0],
  ['cpit','Inclinar (°)',-70,70,.5,0],
- ['cfov','Abertura (°)',10,100,1,35],
- ['ccomp','Preencher',0,1,.01,0],
  ['#','Lente'],
  ['fxblur','Desfoque',0,1,.01,0],
  ['lsplit','Aberr. RGB',0,1,.01,0],
@@ -625,12 +608,12 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:1,srcB:2,osc2:2,mfit1:1,mfit2:1};
+const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:1,srcB:2,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
-const HMAP={'Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Geometria e foco':'cgeo','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
-const TABOF={'Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Geometria e foco':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Proc','Difer.':'Proc','Áudio':'Áudio','Saída':'Saída'};
+const HMAP={'Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
+const TABOF={'Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Proc','Difer.':'Proc','Áudio':'Áudio','Saída':'Saída'};
 let cur_g;
 const DEFAULTS={},ORIG={};
 let RNG={};
@@ -1030,8 +1013,7 @@ $('#pfile').onchange=async e=>{
 };
 
 // ---- perfis calibrados (valores típicos de especificação/literatura; substitua por medições suas e salve como preset) ----
-const LENS=[{"n":"Compacta barata · Canon PowerShot A640 (1/1,8″)","asp":1.3333,"fr":[7.3,29.2],"ap":[2.9,8.0],"d":[[7.3,0.02127,-0.05684,0.0111],[8.5,0.01234,-0.03216,-0.00418],[9.6,0.00595,-0.01344,-0.01032],[10.8,0.01574,-0.04867,0.03964],[12.6,0.0,0.00126,0.0],[29.2,0.0,0.00432,0.0]],"t":[[7.3,1.0007459,-0.0002379,0.9998445,0.0001411],[8.5,1.0008641,-0.0001739,0.9997926,0.0001019],[9.6,1.0005671,-9.2e-06,0.999854,9.43e-05],[10.8,1.0003788,-2.5e-06,0.9999801,5.41e-05],[12.6,1.0002463,-2.88e-05,0.9999956,7.24e-05],[14.9,1.000202,-6.97e-05,1.0000286,4.72e-05],[17.3,1.0001646,-4.52e-05,1.0000672,5.47e-05],[29.2,1.000139,-5.22e-05,1.0000064,1.17e-05]],"v":[[7.3,2.9,-0.268,0.2617,-0.4865],[7.3,4.2,-0.4023,0.6843,-0.6517],[7.3,5.8,-0.3638,0.4933,-0.4203],[7.3,8.0,-0.2783,0.1703,-0.1221],[8.5,2.9,-0.3603,0.3063,-0.2459],[8.5,3.9,-0.2402,0.0817,-0.0274],[8.5,5.5,-0.247,0.1125,-0.0481],[8.5,7.8,-0.2472,0.119,-0.0526],[9.6,3.1,-0.2337,0.0955,-0.0709],[9.6,3.9,-0.211,0.0608,-0.0086],[9.6,5.3,-0.2204,0.0976,-0.0333],[9.6,7.8,-0.2181,0.0976,-0.0318],[10.8,3.1,-0.2932,0.2521,-0.1823],[10.8,3.9,-0.1899,0.0732,-0.0228],[10.8,5.5,-0.1956,0.0996,-0.0386],[10.8,7.8,-0.196,0.099,-0.0354],[12.6,3.4,-0.2295,0.3265,-0.2752],[12.6,4.3,-0.161,0.0788,-0.0313],[12.6,5.9,-0.1724,0.1119,-0.0513],[12.6,7.8,-0.1679,0.1075,-0.0493],[14.9,3.4,-0.3008,0.4667,-0.3934],[14.9,3.9,-0.1616,0.1845,-0.1445],[14.9,5.3,-0.1155,0.0275,-0.0039],[14.9,7.8,-0.1101,0.0214,-0.0012],[17.3,3.7,-0.1976,0.3892,-0.3529],[17.3,4.0,-0.1543,0.2125,-0.1756],[17.3,5.7,-0.1067,0.0393,-0.0183],[17.3,7.8,-0.1103,0.0556,-0.0284],[21.7,3.8,-0.2461,0.4028,-0.3947],[21.7,3.9,-0.1864,0.3345,-0.3495],[21.7,5.4,-0.094,-0.0208,0.0074],[21.7,7.8,-0.0995,-0.0149,0.0066],[29.2,4.2,-0.2987,0.1795,-0.2567],[29.2,4.6,-0.2306,0.0499,-0.1285],[29.2,5.9,-0.1686,-0.2201,0.1324],[29.2,7.8,-0.1722,-0.2226,0.1348]]},{"n":"Zoom kit · Canon EF-S 18-55 f/3.5-5.6 IS","asp":1.5,"fr":[18.0,55.0],"ap":[3.5,36.0],"d":[[18.0,0.00644,-0.01245,-0.0348],[21.0,0.00345,-0.00918,-0.01759],[24.0,0.01705,-0.05405,0.03261],[28.0,-0.00353,0.01826,-0.04406],[35.0,0.0,0.0,0.0],[44.0,0.00915,-0.01128,-0.01171],[55.0,-0.02782,0.0964,-0.09883]],"t":[[18.0,1.0009927,-0.0003176,0.9995018,0.0002609],[21.0,1.00085065,-0.00017015,0.99956185,0.00015435],[24.0,1.0006983,-5.475e-05,0.99960995,0.00011575],[28.0,1.0005299,3.1e-06,0.99967605,8.56e-05],[35.0,1.00034975,-4.14e-05,0.9998738,3.195e-05],[44.0,1.0001012,-3.9e-06,1.0000481,1.4e-05],[55.0,0.99992965,-9.6e-06,1.0002339,2.25e-06]],"v":[[18.0,3.5,-1.0505,0.9425,-0.4433],[18.0,4.0,-0.3271,-0.3518,0.2513],[18.0,5.6,-0.3159,0.0175,0.0074],[18.0,8.0,-0.2855,-0.0799,0.0948],[18.0,11.0,-0.2723,-0.1029,0.1071],[18.0,16.0,-0.2918,-0.0721,0.0931],[18.0,22.0,-0.2909,-0.0728,0.094],[24.0,4.0,-0.9648,0.838,-0.3522],[24.0,5.6,-0.2372,-0.031,0.0141],[24.0,8.0,-0.2212,-0.0943,0.0906],[24.0,11.0,-0.2174,-0.1025,0.0963],[24.0,16.0,-0.2134,-0.1124,0.1036],[24.0,22.0,-0.209,-0.1197,0.1072],[24.0,25.0,-0.2066,-0.1294,0.114],[35.0,4.5,-0.8151,0.6782,-0.2757],[35.0,5.6,-0.1285,-0.1113,0.0388],[35.0,8.0,-0.1474,-0.0722,0.0602],[35.0,11.0,-0.1412,-0.0856,0.068],[35.0,16.0,-0.1365,-0.0935,0.0715],[35.0,22.0,-0.1504,-0.0671,0.0578],[35.0,29.0,-0.161,-0.062,0.0626],[55.0,5.6,-0.6219,0.506,-0.2165],[55.0,8.0,-0.0769,-0.0718,0.0485],[55.0,11.0,-0.0775,-0.0813,0.0605],[55.0,16.0,-0.0815,-0.0779,0.0594],[55.0,22.0,-0.0913,-0.0626,0.0522],[55.0,32.0,-0.1028,-0.0492,0.0465],[55.0,36.0,-0.0968,-0.0651,0.0572]]},{"n":"Vintage soviética · Industar-61 50mm f/2.8","asp":1.5,"fr":[50.0,50.0],"ap":[2.8,16.0],"d":[[50.0,-0.0017374,-0.0072563,0.0063777]],"t":[[50.0,1.0000217,0.0,0.9999508,0.0]],"v":[[50.0,2.8,-1.0336,0.5988,-0.1623],[50.0,4.0,-0.3693,-0.0248,0.0115],[50.0,5.6,-0.4088,0.0671,0.0202],[50.0,8.0,-0.411,0.0646,0.0229],[50.0,11.0,-0.4135,0.072,0.0177],[50.0,16.0,-0.4257,0.074,0.0221]]},{"n":"Grande-angular econômica · Samyang 14mm f/2.8 (sem dados de vinheta)","asp":1.5,"fr":[14.0,14.0],"ap":[2.8,16],"d":[[14.0,0.04015,-0.07043,-0.05466]],"t":[[14.0,0.999969,1.98e-05,1.0003226,-0.0001334]],"v":[]},{"n":"Prime premium · Sigma 35mm f/1.4 Art","asp":1.5,"fr":[35.0,35.0],"ap":[1.4,16.0],"d":[[35.0,0,-0.00111476,0]],"t":[[35.0,1.0001811,0.0,0.9999722,0.0]],"v":[[35.0,1.4,-1.8858,1.9295,-0.8556],[35.0,2.0,-0.227,-1.0931,0.6582],[35.0,2.8,-0.2521,-0.1862,-0.0193],[35.0,4.0,-0.3937,0.2511,-0.2028],[35.0,5.6,-0.3411,0.0175,0.0299],[35.0,8.0,-0.3436,0.0164,0.0327],[35.0,11.0,-0.353,0.0292,0.0271],[35.0,16.0,-0.367,0.0498,0.0171]]},{"n":"Zoom profissional · Canon EF 24-70 f/2.8L II","asp":1.5,"fr":[24.0,70.0],"ap":[2.8,22.0],"d":[[24.0,0.02964,-0.07853,0.02943],[28.0,0.02151,-0.05678,0.02905],[35.0,0.01668,-0.04154,0.0279],[50.0,-0.00223,0.01856,-0.0182],[70.0,0.00907,-0.02015,0.02311]],"t":[[24.0,1.0002104,-2.2e-05,1.0000529,-0.0],[28.0,1.0001414,-2.04e-05,1.0000872,-7.9e-06],[35.0,1.0000745,-3.69e-05,1.0000704,-1.06e-05],[50.0,0.9999836,-3.05e-05,0.9999503,2.3e-06],[70.0,0.9999048,-5.3e-06,0.9998521,1.67e-05]],"v":[[24.0,2.8,-0.5334,-0.7926,0.5243],[24.0,4.0,-0.6889,0.5049,-0.5073],[24.0,5.6,-0.7003,0.4412,-0.3183],[24.0,8.0,-0.6826,0.3334,-0.2021],[24.0,11.0,-0.6862,0.3218,-0.1805],[24.0,16.0,-0.692,0.3238,-0.1744],[24.0,22.0,-0.6981,0.3271,-0.171],[28.0,2.8,-0.5796,-0.3367,0.1881],[28.0,4.0,-0.6651,0.5708,-0.497],[28.0,5.6,-0.6168,0.3284,-0.2172],[28.0,8.0,-0.6069,0.2753,-0.1594],[28.0,11.0,-0.6116,0.2675,-0.1422],[28.0,16.0,-0.6176,0.2691,-0.1354],[28.0,22.0,-0.6214,0.2649,-0.1264],[35.0,2.8,-0.6559,0.1689,-0.2166],[35.0,4.0,-0.6307,0.6882,-0.6013],[35.0,5.6,-0.5577,0.3719,-0.2787],[35.0,8.0,-0.5323,0.2683,-0.1774],[35.0,11.0,-0.5407,0.268,-0.1643],[35.0,16.0,-0.5469,0.2706,-0.1586],[35.0,22.0,-0.551,0.2723,-0.1562],[50.0,2.8,-0.6708,0.2618,-0.3191],[50.0,4.0,-0.5376,0.6855,-0.7145],[50.0,5.6,-0.5565,0.6666,-0.588],[50.0,8.0,-0.4891,0.3846,-0.306],[50.0,11.0,-0.4631,0.2604,-0.1804],[50.0,16.0,-0.4685,0.2607,-0.1704],[50.0,22.0,-0.4742,0.2654,-0.1679],[70.0,2.8,-0.9113,0.7501,-0.5041],[70.0,4.0,-0.3981,0.3671,-0.4525],[70.0,5.6,-0.4463,0.4183,-0.3371],[70.0,8.0,-0.3693,0.1071,-0.0375],[70.0,11.0,-0.3739,0.1023,-0.0228],[70.0,16.0,-0.3848,0.1222,-0.0306],[70.0,22.0,-0.397,0.1468,-0.0434]]}];
-const SELS={lens:['Sem modelo físico (controles livres)',...LENS.map(l=>l.n)],sstd:['NTSC-M','PAL-B/G','PAL-M (Brasil)'],schain:['RGB / componente','S-Video','Composto','RF (antena)'],sdec:['Passa-baixa (sem separação)','Comb (1H NTSC · 2H PAL)','Notch em fsc','Comb 1H adaptativo (NTSC)'],nres:['Desligada (resolução da saída)','256×240 · 5,37 MHz (NES/SNES, PAR 8:7)','320×240 · 6,7 MHz (Mega Drive H40)','320×200 · 7,16 MHz (Amiga lores)','640×240 · 14,3 MHz (hi-res 240p)'],fbmode:['Câmera filma a tela (loop analógico)','Interno · saída do mixer (o loop não passa por NTSC nem CRT)','Interno · após efeitos e Saída (o loop não passa por NTSC nem CRT)','Interno · após o NTSC (o loop não passa pelo CRT)','Interno · após o CRT (monitor pass-thru, sem câmera)'],cabt:['Terminado em 75 Ω','Sem terminação (nível ×2 + eco)','Dupla terminação (nível ×0,67)'],senc:['Sem filtro (console/PC)','Broadcast (Y 4,2 · I 1,3 · Q 0,6 MHz)','Gravador (VHS)'],fldo:['Campo superior primeiro','Campo inferior primeiro'],tpat:['Desligado','Barras SMPTE','Grade + círculo','Multiburst','Caixa móvel']};
+const SELS={sstd:['NTSC-M','PAL-B/G','PAL-M (Brasil)'],schain:['RGB / componente','S-Video','Composto','RF (antena)'],sdec:['Passa-baixa (sem separação)','Comb (1H NTSC · 2H PAL)','Notch em fsc','Comb 1H adaptativo (NTSC)'],nres:['Desligada (resolução da saída)','256×240 · 5,37 MHz (NES/SNES, PAR 8:7)','320×240 · 6,7 MHz (Mega Drive H40)','320×200 · 7,16 MHz (Amiga lores)','640×240 · 14,3 MHz (hi-res 240p)'],fbmode:['Câmera filma a tela (loop analógico)','Interno · saída do mixer (o loop não passa por NTSC nem CRT)','Interno · após efeitos e Saída (o loop não passa por NTSC nem CRT)','Interno · após o NTSC (o loop não passa pelo CRT)','Interno · após o CRT (monitor pass-thru, sem câmera)'],cabt:['Terminado em 75 Ω','Sem terminação (nível ×2 + eco)','Dupla terminação (nível ×0,67)'],senc:['Sem filtro (console/PC)','Broadcast (Y 4,2 · I 1,3 · Q 0,6 MHz)','Gravador (VHS)'],fldo:['Campo superior primeiro','Campo inferior primeiro'],tpat:['Desligado','Barras SMPTE','Grade + círculo','Multiburst','Caixa móvel']};
 const TH=['','Barras: transições amarelo→ciano→verde devem borrar na horizontal conforme a banda do croma; dot crawl só em composto com banda Y larga; em PAL o V alterna por linha.','Grade: linhas retas arqueiam conforme o raio do vidro e a distância do olho; franjas R/B nas bordas = convergência em mm. Vermelho = quadro total, amarelo = 90 %, ciano = 80 % (o overscan come do vermelho para dentro).','Multiburst 0,5 / 1 / 2 / 3 / 3,58 / 4,2 MHz: atenuação esperada ≈ 3·(f/BW)² dB, com BW = banda Y em −3 dB.','Caixa móvel: pente nas bordas verticais = entrelaçado; cauda atrás da caixa = persistência; degraus de cinza no rodapé = resposta de brilho/gama.'];
 Object.keys(SELS).forEach(k=>{SELS[k].forEach((n,i)=>$('#'+k).add(new Option(n,i)));$('#'+k).onchange=()=>{P[k]=+$('#'+k).value;thint()}});
 // fonte de 240p/200p: varredura progressiva com o número de linhas da própria fonte
@@ -1039,7 +1021,7 @@ $('#nres').addEventListener('change',()=>{if(P.nres>0){if(hasSL('clines'))setSli
 $('#sstd').addEventListener('change',()=>{P.csetup=(P.sstd|0)===1?0:1;P.ctvset=P.csetup;sync()});
 let degT=-1e9;$('#degauss').onclick=()=>{degT=performance.now()};
 $('#clsel').onchange=()=>{const v=+$('#clsel').value;if(v)setSlider('clines',v,true);$('#clsel').value=0};
-$('#cdsel').onchange=()=>{const v=+$('#cdsel').value;if(v)setSlider('cdiag',v,true);$('#cdsel').value=0};
+$('#cdsel').onchange=()=>{const v=+$('#cdsel').value;if(v){P.cdiag=v;sync()}$('#cdsel').value=0};
 function thint(){$('#thint').textContent=TH[P.tpat|0]||''}
 function selSync(){Object.keys(SELS).forEach(k=>$('#'+k).value=P[k]);$('#cmaskt').value=P.cmaskt;thint()}
 {const f=sync;sync=()=>{f();selSync()}}
@@ -1068,7 +1050,7 @@ const SPROF={
 // Obs.: com a anti-moiré ligada, a máscara só aparece quando há pixels suficientes por tríade (resolução de saída alta ou zoom do vidro) e as scanlines só quando há ≥ ~2 pixels de saída por linha.
 const DB={lin:1,cscan:1,aalim:1,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,
   cdiag:20,crad:0,cdist:100,cglassz:1,cglassb:0,cglsoft:0,cglhalo:0,ccorner:0,covs:0,
-  cconv:0,cpure:0,cdome:0,cfoc:0,cpin:0,cyk:0,cbow:0,crot:0,
+  cconv:0,cpure:0,cdome:0,cfoc:0,
   cmask:0,cmaskt:0,cmaskj:.1,cmaskr:.1,cmaskp:0,cpitch:.7,
   cbloom:0,cbsize:5,csharp:0,ptau:1.5,pscan:1,ptail:.08,ilace:.5,clines:480,
   cgam:2.4,csat:1,ccon:1,cbri:0,ctint:0,ctemp:0,csetup:0,cwp:0,cprim:0,
@@ -1088,23 +1070,6 @@ const DPROF={
 'TV com 15 anos de uso · desgaste leve':{cdiag:20,crad:150,cdist:100,covs:5,cconv:.7,cpure:.08,cdome:.1,ptau:2,csat:.95,ccon:.96,psag:.04,cmask:.6,cmaskt:2,cpitch:.7,cmaskj:.15,cmaskr:.15,cbloom:.07,cbsize:5,cglassb:.14,cglsoft:.14,cglhalo:.03,cfoc:.55,ccorner:4}};
 
 // ---- lente física: faixas por lente ----
-function lensUi(first){
-  const L=LENS[P.lens-1],fo=$('#lfoc'),ap=$('#lap');
-  fo.disabled=ap.disabled=!L;
-  if(L){
-    fo.min=L.fr[0];fo.max=L.fr[1];ap.min=L.ap[0];ap.max=L.ap[1];
-    if(first){P.lfoc=(L.fr[0]+L.fr[1])/2;P.lap=L.ap[0]}
-    P.lfoc=Math.min(L.fr[1],Math.max(L.fr[0],P.lfoc));P.lap=Math.min(L.ap[1],Math.max(L.ap[0],P.lap));
-    fo.value=P.lfoc;ap.value=P.lap;
-    $('#lfv').textContent=(+P.lfoc).toFixed(1);$('#lav').textContent=(+P.lap).toFixed(1);
-    $('#lbadge').textContent='● Lensfun: distorção, aberração cromática e vinheta medidas para '+L.n+' ('+(+P.lfoc).toFixed(1)+' mm, f/'+(+P.lap).toFixed(1)+'). Não inclui nitidez/MTF, flare nem bokeh.';
-    $('#lbadge').className='hint okb';
-  }else{$('#lbadge').textContent='Use os controles abaixo.';$('#lbadge').className='hint'}
-}
-$('#lens').addEventListener('change',()=>lensUi(true));
-$('#lfoc').oninput=()=>{P.lfoc=+$('#lfoc').value;lensUi()};$('#lap').oninput=()=>{P.lap=+$('#lap').value;lensUi()};
-{const f=selSync;selSync=()=>{f();lensUi()}}
-lensUi();
 // linhas de botões e listas em colunas iguais, sem botão sobrando sozinho
 document.querySelectorAll('.panes .row').forEach(rw=>{
   if(rw.closest('.col'))return;
@@ -1769,7 +1734,7 @@ void main(){
 // Controles de uma TV CRT: brilho, contraste, cor, tint, nitidez, gama, temperatura, persistência
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist,avt;uniform vec2 res;uniform float dith;
-uniform float mpix,cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,vsag,hoff,voff,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,crot,chs;
+uniform float mpix,cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,vsag,hoff,voff,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,chs;
 uniform sampler2D bA,bB,bS,bH,aud;uniform float bq,ptail,dfx,dfy,dff,dfa,dfs;
 vec3 bdec(vec3 s){return bq>.5?s*s:s;}
 // sRGB exato (trecho linear + expoente 2,4) em vez de 2,2
@@ -1784,7 +1749,6 @@ float sph(vec2 X,float D,float R){float a=dot(X,X)+D*D,b=-2.*D*(D+R),c=D*D+2.*D*
 void main(){
   float ar=res.x/res.y;
   vec2 g=v;
-  if(cpin!=0.||cyk!=0.||cbow!=0.){vec2 q=g-.5;q.x*=1.+cyk*q.y;q*=1.+cpin*4.*dot(q,q);q.x+=cbow*(q.y*q.y-.083);g=q+.5;}
   vec2 dmm=vec2(cdiag*20.32,cdiag*15.24);
   float gcs=1.;
   if(crad>0.||cglassz!=1.){
@@ -1797,7 +1761,6 @@ void main(){
   float sag=psag*smoothstep(.12,.65,av)+vsag;
   vec2 gs=(g-.5)*(1.+sag*.07)+.5;
   vec2 uv=gs;
-  if(crot!=0.){float cr=cos(crot),sr=sin(crot);vec2 p=mat2(cr,-sr,sr,cr)*((gs-.5)*vec2(ar,1.));uv=p/vec2(ar,1.)+.5;}
   uv=(uv-.5)/(1.-covs*.01)+.5;
   float dfm=1.;
   if(dfx>0.||dfy>0.||dfa>0.||dfs>0.){
@@ -2037,18 +2000,21 @@ const PAV=HEAD+COMMON+`
 uniform sampler2D tex;
 void main(){float av=0.;for(int i=0;i<4;i++)for(int j=0;j<3;j++)av+=luma(texture2D(tex,vec2((float(i)+.5)/4.,(float(j)+.5)/3.)).rgb);gl_FragColor=vec4(vec3(av/12.),1.);}`;
 const LNS=HEAD+COMMON+`
-uniform sampler2D tex;uniform float t,ar,zoom,rot,ox,oy,cyaw,cpit,cfov,ccomp,cedge,wobamt,wobfreq,wobspd,wobrnd,wobjit,fseed,lmod,la,lb,lc,lvr,lbr,lvb,lbb,lk1,lk2,lk3,lrn,lca,lsplit,lvig,lvigr,lvigs,lvigf,lvigx,lvigy;
+uniform sampler2D tex;uniform float t,ar,zoom,rot,ox,oy,cyaw,cpit,cedge,wobamt,wobfreq,wobspd,wobrnd,wobjit,fseed,lca,lsplit,lvig,lvigr,lvigs,lvigf,lvigx,lvigy;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-vec2 ldist(vec2 p,float sc){
-  float Rd=length(p)/sc;if(Rd<1e-5)return p;
-  float r=Rd;
-  for(int i=0;i<5;i++){float f=r*(1.+la*r*r*r+lb*r*r+lc*r),df=1.+4.*la*r*r*r+3.*lb*r*r+2.*lc*r;r-=(f-Rd)/max(df,.2);}
-  return p/length(p)*r;
-}
 // câmera pinhole diante de uma tela plana: a câmera orbita o centro da tela (giro lateral e vertical)
 // devolve o ponto da tela visto pelo raio que passa em d (unidades de altura do quadro)
+// quanto a câmera precisa abrir o quadro para a TV inclinada caber inteira (projeta os 4 cantos)
+float enquadra(){
+  float a=radians(cyaw),b=radians(cpit),m=1.;
+  vec3 ex=vec3(cos(a),0.,-sin(a)),ey=vec3(sin(a)*sin(b),cos(b),cos(a)*sin(b));
+  for(int i=0;i<4;i++){vec2 k=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5);
+    vec3 X=vec3(0.,0.,1.6)+ex*k.x*ar+ey*k.y;vec2 q=X.xy*1.6/max(X.z,.1);
+    m=max(m,max(abs(q.x)/(ar*.5),abs(q.y)/.5));}
+  return m;
+}
 vec2 tela(vec2 d){
-  float F=.5/tan(radians(cfov)*.5),a=radians(cyaw),b=radians(cpit);
+  float F=1.6,a=radians(cyaw),b=radians(cpit);
   vec3 ex=vec3(cos(a),0.,-sin(a)),ey=vec3(sin(a)*sin(b),cos(b),cos(a)*sin(b)),n=cross(ex,ey);
   vec3 P0=vec3(0.,0.,F),ray=vec3(d,F);
   float den=dot(ray,n),k=dot(P0,n)/(abs(den)<1e-4?1e-4:den);
@@ -2056,19 +2022,11 @@ vec2 tela(vec2 d){
   vec3 h=ray*k-P0;return vec2(dot(h,ex),dot(h,ey));
 }
 void main(){
-  vec2 q=v,qr=vec2(0.),qb=vec2(0.);
-  if(lmod>.5){vec2 p0=(v-.5)*vec2(ar,1.)*2.,k2=2.*vec2(ar,1.);float r2=dot(p0,p0);q=ldist(p0,1.)/k2+.5;qr=ldist(p0,lvr+lbr*r2)/k2+.5-q;qb=ldist(p0,lvb+lbb*r2)/k2+.5-q;}
+  vec2 q=v;
   vec2 d=(q-.5)*vec2(ar,1.);float c=cos(rot),s=sin(rot);
   vec2 dr=mat2(c,-s,s,c)*d/zoom; // rolagem e distância focal da lente
   vec2 sp=dr;
-  if(cyaw!=0.||cpit!=0.){
-    sp=tela(dr);
-    if(ccomp>0.){ // preencher: aproxima até os cantos caírem dentro da tela
-      float m=1.;for(int i=0;i<4;i++){vec2 k=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5)*vec2(ar,1.)/zoom;
-        vec2 e=abs(tela(mat2(c,-s,s,c)*k))/(vec2(ar,1.)*.5);m=max(m,max(e.x,e.y));}
-      sp=tela(dr*mix(1.,1./min(m,6.),ccomp));
-    }
-  }
+  if(cyaw!=0.||cpit!=0.)sp=tela(dr*enquadra());
   vec2 u0=sp/vec2(ar,1.)+.5+vec2(ox,oy);
   vec2 u=u0;
   if(wobamt>0.||wobjit>0.){
@@ -2079,12 +2037,10 @@ void main(){
   }
   if(cedge>.5){u=cedge<1.5?1.-abs(1.-mod(u,2.)):clamp(u,0.,1.);}
   vec3 f;
-  if(lmod>.5)f=vec3(texture2D(tex,u+qr).r,texture2D(tex,u).g,texture2D(tex,u+qb).b);
-  else if(lca>0.||lsplit>0.){
+  if(lca>0.||lsplit>0.){
     vec2 cc=u-.5,sp=vec2(lsplit*.03,0.);
     f=vec3(texture2D(tex,cc*(1.+lca*.03)+.5+sp).r,texture2D(tex,u).g,texture2D(tex,cc*(1.-lca*.03)+.5-sp).b);
   }else f=texture2D(tex,u).rgb;
-  if(lmod>.5){vec2 pv=(v-.5)*vec2(ar,1.)*2.;float r2=dot(pv,pv)/(lrn*lrn);float gv=1.+lk1*r2+lk2*r2*r2+lk3*r2*r2*r2;f*=pow(max(gv,.02),.4545);}
   if(lvig>0.){
     vec2 vd=(q-.5-vec2(lvigx,lvigy)*.5)*vec2(ar,1.)*2.;
     float rc=length(vd)/length(vec2(ar,1.)),rb=max(abs(vd.x)/ar,abs(vd.y));
@@ -2831,27 +2787,7 @@ $('#bhud').onclick=()=>{
 
 // ---- loop ----
 let audGain=null,lastE=null,lastFeed=null,curE=null,vcamPrev=null,lastDt=1/60;
-function lensAt(L,f,fn){
-  const lin=(arr,x)=>{if(arr.length===1||x<=arr[0][0])return arr[0].slice(1);for(let i=1;i<arr.length;i++)if(x<=arr[i][0]){const a=arr[i-1],b=arr[i],t=(x-a[0])/(b[0]-a[0]);return a.slice(1).map((v,j)=>v+(b[j+1]-v)*t)}return arr[arr.length-1].slice(1)};
-  const d=lin(L.d,f),t=L.t.length?lin(L.t,f):[1,0,1,0];let k=[0,0,0];
-  if(L.v.length){
-    const fs=[...new Set(L.v.map(r=>r[0]))].sort((a,b)=>a-b);
-    const atF=ff=>lin(L.v.filter(r=>r[0]===ff).sort((a,b)=>a[1]-b[1]).map(r=>[Math.log2(r[1]),r[2],r[3],r[4]]),Math.log2(fn));
-    let lo=fs[0],hi=fs[fs.length-1];for(const x of fs){if(x<=f)lo=x;if(x>=f){hi=x;break}}
-    const A=atF(lo),B=atF(hi),w=hi===lo?0:(f-lo)/(hi-lo);k=A.map((v,j)=>v+(B[j]-v)*w);
-  }
-  return{d,t,k};
-}
-const lensMemo={k:'',r:null};
-function lensU(){
-  if(!P.lens||!LENS[P.lens-1]){U(pln,'lmod',0);return}
-  const L=LENS[P.lens-1],lk=P.lens+'|'+P.lfoc+'|'+P.lap;
-  if(lensMemo.k!==lk){lensMemo.k=lk;lensMemo.r=lensAt(L,P.lfoc,P.lap)}
-  const r=lensMemo.r,[a,b,c]=r.d,dd=1-a-b-c;
-  U(pln,'lmod',1);U(pln,'la',a/dd**4);U(pln,'lb',b/dd**3);U(pln,'lc',c/dd**2);
-  U(pln,'lvr',r.t[0]);U(pln,'lbr',r.t[1]);U(pln,'lvb',r.t[2]);U(pln,'lbb',r.t[3]);
-  U(pln,'lk1',r.k[0]);U(pln,'lk2',r.k[1]);U(pln,'lk3',r.k[2]);U(pln,'lrn',Math.hypot(W/H,1));
-}
+
 function modulate(dt){
   const E=Object.assign({},P);
   P.lfo.forEach((l,i)=>{
@@ -2886,13 +2822,13 @@ function modulate(dt){
   audGain=E.again;
   return E;
 }
-const LNK=['zoom','rot','ox','oy','cyaw','cpit','cfov','ccomp','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
+const LNK=['zoom','rot','ox','oy','cyaw','cpit','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
 const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','amt','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
 const CAMK=['cambayer','camveil','camknee','camdet','camdif','camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','lin','shutx','camhz','hz30','ptau'];
-const CRK=['mpix','vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cpin','cyk','cbow','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','crot','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
+const CRK=['mpix','vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
 function perTime(E){
   if(!P.hz30)return;
   const d=E.decay;
@@ -3029,7 +2965,7 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
 }
 function camChain(src,geo){
   const E=curE;
-    {const LN=rt('Ln',1);stage(pln,LN,src,null,()=>{U(pln,'ar',W/H);U(pln,'fseed',Math.random());LNK.forEach(k=>U(pln,k,k==='zoom'&&vcamOn()&&!geo&&P.crton?1:(geo&&/^(lca|lsplit|lvig)/.test(k)?0:E[k])));if(geo)U(pln,'lmod',0);else lensU()},'Lente');src=LN.t}
+    {const LN=rt('Ln',1);stage(pln,LN,src,null,()=>{U(pln,'ar',W/H);U(pln,'fseed',Math.random());LNK.forEach(k=>U(pln,k,k==='zoom'&&vcamOn()&&!geo&&P.crton&&!E.cyaw&&!E.cpit?1:(geo&&/^(lca|lsplit|lvig)/.test(k)?0:E[k])))},'Lente');src=LN.t}
     if(E.fxblur>0||(P.camon&&!geo&&(E.camgain!==1||E.camwb!==0||E.camlag>0||E.cambloom>0||E.camsmear>0||E.camnoise>0||E.camagc>0||E.camknee<1||E.camdet>0||E.camdif>0||E.cambayer>0||E.camveil>0||E.shutx>0))){
       const KC=rt('Kc',2),kd=KC[kci];
       if(P.camon&&!geo&&E.camagc>0)avgPass(src,0);
@@ -3248,7 +3184,7 @@ function frame(ms){
     if(E.psag>0)avgPass(o,1);
     const BL=crtBlur(o,E);
     upAud(E.dfa>0);
-    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!BL.A)X.cbloom=0;if(!BL.S)X.cglsoft=0;if(!BL.H)X.cglhalo=0;bindBlur(BL);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(pcr,'aud'),7);if(!P.sg_glass){X.crad=0;X.cglassb=0;X.ccorner=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_scan)X.cscan=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers)X.ptau=0;if(!P.sg_ovs)X.covs=0;if(!P.cglassc)X.crad=0;if(!P.ilaceon)X.ilace=0;{const dg=Math.exp(-(performance.now()-degT)/900);if(dg>.02){X.cconv=(X.cconv||0)+dg*3*Math.abs(Math.sin(tt*18));X.cpure=Math.min(1,(X.cpure||0)+dg*.9);X.ctint=(X.ctint||0)+dg*.25*Math.sin(tt*25)}}if(vcamOn())X.cglassz*=E.zoom;CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',lastDt)},'CRT');
+    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!BL.A)X.cbloom=0;if(!BL.S)X.cglsoft=0;if(!BL.H)X.cglhalo=0;bindBlur(BL);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(pcr,'aud'),7);if(!P.sg_glass){X.crad=0;X.cglassb=0;X.ccorner=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_scan)X.cscan=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers)X.ptau=0;if(!P.sg_ovs)X.covs=0;if(!P.cglassc)X.crad=0;if(!P.ilaceon)X.ilace=0;{const dg=Math.exp(-(performance.now()-degT)/900);if(dg>.02){X.cconv=(X.cconv||0)+dg*3*Math.abs(Math.sin(tt*18));X.cpure=Math.min(1,(X.cpure||0)+dg*.9);X.ctint=(X.ctint||0)+dg*.25*Math.sin(tt*25)}}if(vcamOn()&&!E.cyaw&&!E.cpit)X.cglassz*=E.zoom;CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',lastDt)},'CRT');
     o=cd.t;ci=1-ci;
   }
   fbCrt=o;
