@@ -1797,7 +1797,9 @@ void main(){
       uv.x+=(al/8.-.4)*slum*.25;
     }
   }
-  uv.y+=(floor(ry*clines)+.5)/clines-ry;
+  // linha discreta só quando as scanlines aparecem; senão interpola entre linhas (evita degraus que o feedback acumula)
+  float lv=(aalim>.5?smoothstep(.8,2.,res.y*cglassz/(clines*(1.-covs*.01))):1.)*min(cscan,1.);
+  uv.y+=((floor(ry*clines)+.5)/clines-ry)*lv;
   vec3 s0;
   if(cconv>0.){
     vec2 p=(gs-.5)*2.,ov=1./((1.-covs*.01)*dmm);
