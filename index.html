@@ -1711,6 +1711,14 @@ void main(){
   float x=mod(v.x+o,1.17);
   gl_FragColor=x>1.?vec4(0.,0.,0.,1.):vec4(texture2D(tex,vec2(x,y)).rgb,1.);
 }`;
+// Saída do decodificador: interpola entre centros de linha (no centro o valor é exato, então a CRT não perde nada)
+const LIN=HEAD+`
+uniform sampler2D tex;uniform float clines,hres;
+vec3 linha(float k){float y=(k+.5)/clines;return texture2D(tex,vec2(v.x,(floor(y*hres)+.5)/hres)).rgb;}
+void main(){
+  float y=v.y*clines-.5,k=floor(y);
+  gl_FragColor=vec4(mix(linha(max(k,0.)),linha(min(k+1.,clines-1.)),y-k),1.);
+}`;
 // Padrões de teste para validar bandas, geometria, convergência, overscan, entrelaçado e brilho
 const TPS=HEAD+`
 uniform vec2 res;uniform float t,tpat,sstd;
@@ -2070,7 +2078,7 @@ void main(){
   a/=ws;
   gl_FragColor=vec4(bq>.5?sqrt(a):a,1.);
 }`;
-const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),psy=prog(SYS);
+const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),pli=prog(LIN),psy=prog(SYS);
 function L(p,n){let l=p.c[n];if(l===undefined)l=p.c[n]=gl.getUniformLocation(p,n);return l}
 const U=(p,n,a,b,c)=>{
   const l=L(p,n);if(l===null)return;
@@ -2081,7 +2089,7 @@ const U=(p,n,a,b,c)=>{
 };
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-[pf,pd,pfx,psg,ppav,pcr,pcam,pln,ptp,pbd,pbg,pbnd,psy].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
+[pf,pd,pfx,psg,ppav,pcr,pcam,pln,ptp,pbd,pbg,pbnd,psy,pli].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
 
 function tex(){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -3181,7 +3189,8 @@ function frame(ms){
   fbPost=o;
   if(P.tpat){const TP=rt('Tp',1);stage(ptp,TP,o,null,()=>{U(ptp,'tpat',P.tpat);U(ptp,'sstd',E.sstd)},'Teste');o=TP.t}
   if(P.sigon){
-    o=ntsc(o,E);
+    const antes=o;o=ntsc(o,E);
+    if(o!==antes&&H>E.clines*1.1){const LI=rt('Li',1);stage(pli,LI,o,null,()=>{U(pli,'clines',E.clines);U(pli,'hres',H)},'Linhas');o=LI.t}
   }
   fbSig=o;
   if(E.bsv>0||E.bsa>0||(compTex&&E.bsx>0))o=syncSep(o,E);
