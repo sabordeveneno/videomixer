@@ -253,7 +253,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="row"><label class="sel">Perfil <select id="dprof"></select></label><label class="sel">Teste <select id="tpat"></select></label><label class="sel">Campos <select id="fldo"></select></label></div>
         <p class="hint" id="dbadge"></p>
         <h4 class="cfg">Estágios</h4>
-        <div class="row"><button data-t="sg_glass" aria-pressed="true">Vidro</button><button data-t="sg_scan" aria-pressed="true">Scanlines</button><button data-t="sg_mask" aria-pressed="true">Máscara</button><button data-t="sg_conv" aria-pressed="true">Converg.</button><button data-t="sg_glow" aria-pressed="true">Glow</button><button data-t="sg_pers" aria-pressed="true">P22</button><button data-t="sg_ovs" aria-pressed="true">Overscan</button><button data-t="aalim" aria-pressed="true">Anti-moiré</button></div>
+        <div class="row"><button data-t="sg_glass" aria-pressed="true">Vidro</button><button data-t="sg_scan" aria-pressed="true">Scanlines</button><button data-t="sg_mask" aria-pressed="true">Máscara</button><button data-t="mpix" aria-pressed="true">Pixel exato</button><button data-t="sg_conv" aria-pressed="true">Converg.</button><button data-t="sg_glow" aria-pressed="true">Glow</button><button data-t="sg_pers" aria-pressed="true">P22</button><button data-t="sg_ovs" aria-pressed="true">Overscan</button><button data-t="aalim" aria-pressed="true">Anti-moiré</button></div>
         <p class="hint" id="thint"></p>
         <h4 class="cfg">TV</h4>
         <div class="row"><label class="sel">Linhas <select id="clsel"><option value="0">—</option><option value="240">240 (consoles/arcade)</option><option value="480">480 (NTSC / PAL-M)</option><option value="576">576 (PAL)</option></select></label><label class="sel">Máscara <select id="cmaskt"></select></label><label class="sel">Polegadas <select id="cdsel"><option value="0">—</option><option>9</option><option>13</option><option>14</option><option>20</option><option>21</option><option>25</option><option>27</option><option>32</option></select></label></div>
@@ -624,7 +624,7 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:1,srcB:2,osc2:2,mfit1:1,mfit2:1};
+const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:1,srcB:2,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
@@ -1759,7 +1759,7 @@ void main(){
 // Controles de uma TV CRT: brilho, contraste, cor, tint, nitidez, gama, temperatura, persistência
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist,avt;uniform vec2 res;uniform float dith;
-uniform float cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,vsag,hoff,voff,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,crot,chs;
+uniform float mpix,cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,vsag,hoff,voff,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,crot,chs;
 uniform sampler2D bA,bB,bS,bH,aud;uniform float bq,ptail,dfx,dfy,dff,dfa,dfs;
 vec3 bdec(vec3 s){return bq>.5?s*s:s;}
 // sRGB exato (trecho linear + expoente 2,4) em vez de 2,2
@@ -1884,14 +1884,21 @@ void main(){
   if(ccorner>0.){float rd=ccorner*.01;vec2 qq=(v-.5)*vec2(ar,1.),hb=vec2(ar,1.)*.5-rd;float dd=length(max(abs(qq)-hb,0.))-rd;c*=1.-smoothstep(-1.2/res.y,1.2/res.y,dd);}
   c*=1.-.6*sag;
   c*=1.+phum*.45*(1.+2.*sag)*sin(6.28318*(ry*1.5-t*.25));
-  float mn=dmm.x/max(cpitch,.05),mf=cmask*(aalim>.5?smoothstep(1.2,3.,res.x*cglassz/mn):1.);
+  float mn=dmm.x/max(cpitch,.05),ky=1.;
+  // pixel exato: cada tríade ocupa um número inteiro de pixels, senão as colunas saem com larguras desiguais
+  if(mpix>.5){
+    float st=cmaskt>1.5?6.:3.,T=max(st,floor(res.x/mn/st+.5)*st),rh=cmaskt>1.5?2.6:(cmaskt>.5?1.5:3.);
+    float rp=max(2.,floor(rh*T/3.+.5));if(cmaskt>.5&&cmaskt<1.5)rp=max(2.,floor(rp/2.+.5)*2.);
+    mn=res.x/T;ky=rp*3./(T*rh);
+  }
+  float mf=cmask*(aalim>.5?smoothstep(1.2,3.,res.x*cglassz/mn):1.);
   if(mf>0.){
     vec3 acc=vec3(0.);
     float gain=cmaskt>1.5?9.:(cmaskt>.5?4.9:4.2);
     vec2 mp=mat2(.8,.6,-.6,.8)*(g*vec2(3.*mn,3.*mn/ar));
     float mo=mch(mp*.055)*.7+mch(mp*.17+9.1)*.3; // variação do revestimento, em várias escalas
     for(int ix=0;ix<3;ix++)for(int iy=0;iy<3;iy++){
-      vec2 fc=g*vec2(3.*mn,3.*mn/ar)+(vec2(float(ix),float(iy))-1.)*(mn/(res.x*cglassz));
+      vec2 fc=g*vec2(3.*mn,3.*mn/(ar*ky))+(vec2(float(ix),float(iy))-1.)*(mn/(res.x*cglassz));
       vec3 sel;float cov;
       if(cmaskt<1.5){
         float ch=cmaskt>.5?1.5:3.;
@@ -2138,7 +2145,9 @@ function resize(){
   const r=Math.min(devicePixelRatio||1,1.5);
   let w,h;
   if(CFG.res){w=CFG.res.w;h=CFG.res.h}
-  else if(P.r43){const k=960/Math.max(lastW,lastH);w=Math.round(lastW*k)&~1;h=Math.round(lastH*k)&~1}
+  else if(P.r43){let k=960/Math.max(lastW,lastH);
+    if(P.mpix&&cvCW&&cvCH){const d=devicePixelRatio||1;k=Math.min(Math.min(cvCW/lastW,cvCH/lastH)*d,1440/Math.max(lastW,lastH))}
+    w=Math.round(lastW*k)&~1;h=Math.round(lastH*k)&~1}
   else{w=Math.round((cvCW||cv.clientWidth||innerWidth)*r)&~1;h=Math.round((cvCH||cv.clientHeight||innerHeight)*r)&~1}
   const hpWant=CFG.hp?1:0;
   if(w===W&&h===H&&hpWant===hpWanted)return;
@@ -2855,7 +2864,7 @@ const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
 const CAMK=['cambayer','camveil','camknee','camdet','camdif','camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','lin','shutx','camhz','hz30','ptau'];
-const CRK=['vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cpin','cyk','cbow','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','crot','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
+const CRK=['mpix','vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cpin','cyk','cbow','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','crot','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
 function perTime(E){
   if(!P.hz30)return;
   const d=E.decay;
