@@ -276,7 +276,6 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_pow"></div>
       </section>
       <section data-pane="cam">
-        <div class="row"><button data-t="vcam" aria-pressed="false">Filmar a TV</button></div>
         <h4 class="cfg">Quadro</h4>
         <div class="row"><label class="sel">Bordas <select id="cedge"></select></label></div>
         <div class="grid" id="g_frame"></div>
@@ -608,7 +607,7 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,vcam:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:1,srcB:2,osc2:2,mfit1:1,mfit2:1};
+const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:1,srcB:2,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
@@ -2004,15 +2003,6 @@ uniform sampler2D tex;uniform float t,ar,zoom,rot,ox,oy,cyaw,cpit,cedge,wobamt,w
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 // câmera pinhole diante de uma tela plana: a câmera orbita o centro da tela (giro lateral e vertical)
 // devolve o ponto da tela visto pelo raio que passa em d (unidades de altura do quadro)
-// quanto a câmera precisa abrir o quadro para a TV inclinada caber inteira (projeta os 4 cantos)
-float enquadra(){
-  float a=radians(cyaw),b=radians(cpit),m=1.;
-  vec3 ex=vec3(cos(a),0.,-sin(a)),ey=vec3(sin(a)*sin(b),cos(b),cos(a)*sin(b));
-  for(int i=0;i<4;i++){vec2 k=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5);
-    vec3 X=vec3(0.,0.,1.6)+ex*k.x*ar+ey*k.y;vec2 q=X.xy*1.6/max(X.z,.1);
-    m=max(m,max(abs(q.x)/(ar*.5),abs(q.y)/.5));}
-  return m;
-}
 vec2 tela(vec2 d){
   float F=1.6,a=radians(cyaw),b=radians(cpit);
   vec3 ex=vec3(cos(a),0.,-sin(a)),ey=vec3(sin(a)*sin(b),cos(b),cos(a)*sin(b)),n=cross(ex,ey);
@@ -2026,7 +2016,7 @@ void main(){
   vec2 d=(q-.5)*vec2(ar,1.);float c=cos(rot),s=sin(rot);
   vec2 dr=mat2(c,-s,s,c)*d/zoom; // rolagem e distância focal da lente
   vec2 sp=dr;
-  if(cyaw!=0.||cpit!=0.)sp=tela(dr*enquadra());
+  if(cyaw!=0.||cpit!=0.)sp=tela(dr);
   vec2 u0=sp/vec2(ar,1.)+.5+vec2(ox,oy);
   vec2 u=u0;
   if(wobamt>0.||wobjit>0.){
@@ -3080,9 +3070,8 @@ for(const n of [1,2,3])$('#scn'+n).onclick=()=>{
 };
 $('#scnsave').onclick=()=>{scnArm=!scnArm;$('#scnsave').setAttribute('aria-pressed',scnArm)};
 $('#scnzero').onclick=()=>scnApply({});
-function vcamOn(){return !!P.vcam&&!(P.fbmode>0)}
+function vcamOn(){return !(P.fbmode>0)}
 // o botão fica apagado quando o feedback é interno (não há câmera)
-setInterval(()=>document.querySelectorAll('[data-t="vcam"]').forEach(b=>{b.style.opacity=P.fbmode>0?.4:'';b.title=P.fbmode>0?'Sem efeito: o feedback é interno':''}),300);
 let fbRaw=null,fbPost=null,fbSig=null,fbCrt=null,tapW=0,tapH=0;
 let syncLoss={t0:0,d:0};
 // cortar para câmera, mídia ou oscilador em free-run: a TV perde o sync vertical/horizontal até o AFC travar de novo
