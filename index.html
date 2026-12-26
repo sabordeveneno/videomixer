@@ -566,9 +566,10 @@ const defs=[
  ['rot','Rotação',-.1,.1,.001,.01],
  ['ox','Desl. X',-.02,.02,.0005,0],
  ['oy','Desl. Y',-.02,.02,.0005,0],
- ['tiltx','Incl. horiz.',-1.5,1.5,.01,0],
- ['tilty','Incl. vert.',-1.5,1.5,.01,0],
- ['ccomp','Comp. bordas',0,1,.01,0],
+ ['cyaw','Girar p/ lado (°)',-70,70,.5,0],
+ ['cpit','Inclinar (°)',-70,70,.5,0],
+ ['cfov','Abertura (°)',10,100,1,35],
+ ['ccomp','Preencher',0,1,.01,0],
  ['#','Lente'],
  ['fxblur','Desfoque',0,1,.01,0],
  ['lsplit','Aberr. RGB',0,1,.01,0],
@@ -930,6 +931,7 @@ function fillList(sel){
   if(sel)l.value=sel;
 }
 function apply(o){
+  o=migrate(o);
   const full=Object.assign(JSON.parse(JSON.stringify(DEF)),o);
   [['crad','cglassc'],['ilace','ilaceon']].forEach(([v,f])=>{if(o[f]===undefined)full[f]=o[v]>0?1:0});
   LFS.length=0;
@@ -980,8 +982,16 @@ $('#pdel').onclick=()=>{
   disarmDel();delete saved[n];persist();fillList();
 };
 fillList();
+// presets antigos guardavam a inclinação como fator; vira ângulo em graus
+function migrate(o){
+  if(!o||o.cyaw!==undefined||(o.tiltx===undefined&&o.tilty===undefined))return o;
+  const g=x=>Math.max(-70,Math.min(70,(x||0)*57.3)),nome={tiltx:'cyaw',tilty:'cpit'};
+  const troca=l=>Array.isArray(l)?l.map(x=>x&&nome[x.t]?Object.assign({},x,{t:nome[x.t],lo:typeof x.lo==='number'?g(x.lo):x.lo,hi:typeof x.hi==='number'?g(x.hi):x.hi}):x):l;
+  return Object.assign({},o,{cyaw:g(o.tiltx),cpit:g(o.tilty),lfo:troca(o.lfo),aud:troca(o.aud)});
+}
 function cleanPreset(o){
   if(!o||typeof o!=='object')return null;
+  o=migrate(o);
   const r={},num=x=>typeof x==='number'&&Number.isFinite(x);
   KEYS.forEach(k=>{
     const v=o[k];
@@ -2027,7 +2037,7 @@ const PAV=HEAD+COMMON+`
 uniform sampler2D tex;
 void main(){float av=0.;for(int i=0;i<4;i++)for(int j=0;j<3;j++)av+=luma(texture2D(tex,vec2((float(i)+.5)/4.,(float(j)+.5)/3.)).rgb);gl_FragColor=vec4(vec3(av/12.),1.);}`;
 const LNS=HEAD+COMMON+`
-uniform sampler2D tex;uniform float t,ar,zoom,rot,ox,oy,tiltx,tilty,ccomp,cedge,wobamt,wobfreq,wobspd,wobrnd,wobjit,fseed,lmod,la,lb,lc,lvr,lbr,lvb,lbb,lk1,lk2,lk3,lrn,lca,lsplit,lvig,lvigr,lvigs,lvigf,lvigx,lvigy;
+uniform sampler2D tex;uniform float t,ar,zoom,rot,ox,oy,cyaw,cpit,cfov,ccomp,cedge,wobamt,wobfreq,wobspd,wobrnd,wobjit,fseed,lmod,la,lb,lc,lvr,lbr,lvb,lbb,lk1,lk2,lk3,lrn,lca,lsplit,lvig,lvigr,lvigs,lvigf,lvigx,lvigy;
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
 vec2 ldist(vec2 p,float sc){
   float Rd=length(p)/sc;if(Rd<1e-5)return p;
@@ -2035,13 +2045,31 @@ vec2 ldist(vec2 p,float sc){
   for(int i=0;i<5;i++){float f=r*(1.+la*r*r*r+lb*r*r+lc*r),df=1.+4.*la*r*r*r+3.*lb*r*r+2.*lc*r;r-=(f-Rd)/max(df,.2);}
   return p/length(p)*r;
 }
+// câmera pinhole diante de uma tela plana: a câmera orbita o centro da tela (giro lateral e vertical)
+// devolve o ponto da tela visto pelo raio que passa em d (unidades de altura do quadro)
+vec2 tela(vec2 d){
+  float F=.5/tan(radians(cfov)*.5),a=radians(cyaw),b=radians(cpit);
+  vec3 ex=vec3(cos(a),0.,-sin(a)),ey=vec3(sin(a)*sin(b),cos(b),cos(a)*sin(b)),n=cross(ex,ey);
+  vec3 P0=vec3(0.,0.,F),ray=vec3(d,F);
+  float den=dot(ray,n),k=dot(P0,n)/(abs(den)<1e-4?1e-4:den);
+  if(k<=0.)return vec2(99.); // o raio não encontra a tela
+  vec3 h=ray*k-P0;return vec2(dot(h,ex),dot(h,ey));
+}
 void main(){
   vec2 q=v,qr=vec2(0.),qb=vec2(0.);
   if(lmod>.5){vec2 p0=(v-.5)*vec2(ar,1.)*2.,k2=2.*vec2(ar,1.);float r2=dot(p0,p0);q=ldist(p0,1.)/k2+.5;qr=ldist(p0,lvr+lbr*r2)/k2+.5-q;qb=ldist(p0,lvb+lbb*r2)/k2+.5-q;}
   vec2 d=(q-.5)*vec2(ar,1.);float c=cos(rot),s=sin(rot);
-  float wmin=max(1.-(abs(tiltx)*ar+abs(tilty)),.15);
-  vec2 dp=d/max(1.+(tiltx*d.x+tilty*d.y)*2.,.15)*mix(1.,wmin,ccomp);
-  vec2 u0=(mat2(c,-s,s,c)*dp)/zoom/vec2(ar,1.)+.5+vec2(ox,oy);
+  vec2 dr=mat2(c,-s,s,c)*d/zoom; // rolagem e distância focal da lente
+  vec2 sp=dr;
+  if(cyaw!=0.||cpit!=0.){
+    sp=tela(dr);
+    if(ccomp>0.){ // preencher: aproxima até os cantos caírem dentro da tela
+      float m=1.;for(int i=0;i<4;i++){vec2 k=vec2(i<2?-.5:.5,(i==0||i==2)?-.5:.5)*vec2(ar,1.)/zoom;
+        vec2 e=abs(tela(mat2(c,-s,s,c)*k))/(vec2(ar,1.)*.5);m=max(m,max(e.x,e.y));}
+      sp=tela(dr*mix(1.,1./min(m,6.),ccomp));
+    }
+  }
+  vec2 u0=sp/vec2(ar,1.)+.5+vec2(ox,oy);
   vec2 u=u0;
   if(wobamt>0.||wobjit>0.){
     vec2 wv=vec2(sin(q.y*wobfreq+t*wobspd),cos(q.x*wobfreq*.7+t*wobspd*.8));
@@ -2858,7 +2886,7 @@ function modulate(dt){
   audGain=E.again;
   return E;
 }
-const LNK=['zoom','rot','ox','oy','tiltx','tilty','ccomp','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
+const LNK=['zoom','rot','ox','oy','cyaw','cpit','cfov','ccomp','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
 const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','amt','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
