@@ -82,6 +82,7 @@ summary{cursor:pointer;color:var(--mut)}
 .okb{color:#7ddc7d}.wb{color:var(--star)}
 h4.cfg.fold{cursor:pointer;user-select:none}h4.cfg.fold::before{content:"▾ "}h4.cfg.fold.closed::before{content:"▸ "}.fc{display:none!important}
 /* interface enxuta */
+section.semcam>*:not(#camoff){opacity:.35;pointer-events:none}
 /* arrastar um knob não seleciona texto; só os campos de digitação permitem */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
@@ -192,6 +193,8 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <h4 class="cfg">Mistura</h4>
         <div class="row"><label class="sel">Modo fb <select id="bmix"></select></label><button data-t="llin" aria-pressed="false">Luz linear</button><label class="sel">Origem fb <select id="fbmode"></select></label></div>
         <div class="grid" id="g_mix"></div>
+        <div id="reBox"><h4 class="cfg">Re-entrada (feedback interno)</h4>
+        <div class="grid" id="g_rein"></div></div>
         <h4 class="cfg">Transição</h4>
         <div class="row"><label class="sel">Forma <select id="bwipe"></select></label></div>
         <div class="grid" id="g_tr"></div>
@@ -276,6 +279,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_pow"></div>
       </section>
       <section data-pane="cam">
+        <p class="hint" id="camoff" hidden>Sem efeito: o feedback é interno (Mix → Origem fb).</p>
         <h4 class="cfg">Quadro</h4>
         <div class="row"><label class="sel">Bordas <select id="cedge"></select></label></div>
         <div class="grid" id="g_frame"></div>
@@ -497,6 +501,9 @@ const defs=[
  ['pdlf','Fase (°)',-180,180,1,0],
  ['#','Bend: alimentação'],
  ['pwr','Intensidade',0,1,.01,0],
+ ['#','Re-entrada'],
+ ['rehx','Atraso horizontal (px)',-6,6,.1,1],
+ ['reperda','Perda por geração',0,1,.01,.3],
  ['#','Imagem'],
  ['cbri','Brilho',-.5,.5,.005,0],
  ['ccon','Contraste',0,2,.01,1],
@@ -611,8 +618,8 @@ const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
-const HMAP={'Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
-const TABOF={'Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Proc','Difer.':'Proc','Áudio':'Áudio','Saída':'Saída'};
+const HMAP={'Re-entrada':'rein','Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
+const TABOF={'Re-entrada':'Mix','Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Proc','Difer.':'Proc','Áudio':'Áudio','Saída':'Saída'};
 let cur_g;
 const DEFAULTS={},ORIG={};
 let RNG={};
@@ -775,7 +782,7 @@ P.lfo=[0,1,2].map(i=>({t:['zoom','hue','rot'][i],s:0,r:.2,d:0,lo:null,hi:null}))
 P.aud=[0,1,2].map(i=>({t:['fxmos','zoom','hue'][i],b:['low','mid','high'][i],d:0}));
 const DEF=JSON.parse(JSON.stringify(P));delete DEF.mir;delete DEF.tpat;P.r43=1;let lastW=320,lastH=240,cfr=false;
 const KEYS=Object.keys(DEF);
-const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono','Estrela','Xadrez','Espiral','Plasma','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Losango','Cruz','Coração','Pontos','Zigue-zague','Estrela de 4 pontas','Estrela de 8 pontas','Sol (12 raios)','Flor','Engrenagem','Chevron','Cor sólida'];
+const OSC=['Barras','Ondas','Anéis','Radial','Triângulo','Quadrado','Hexágono','Estrela','Xadrez','Espiral','Plasma','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Losango','Cruz','Coração','Pontos','Zigue-zague','Estrela de 4 pontas','Estrela de 8 pontas','Sol (12 raios)','Flor','Engrenagem','Chevron','Cor sólida','Gota','Lua','Nuvem','Olho','Infinito','Trevo','Seta','Grade','Colmeia','Tijolos','Interferência'];
 const WIPE=['Fade','Cortina H','Cortina V','Radial','Quadrado','Losango','Triângulo','Estrela','Hexágono','Diagonal','Persiana H','Persiana V','Relógio','Porta H','Porta V','Estrela pontuda','Estrela de 6 pontas','Pentágono','Octógono','Cruz','Espiral','Zigue-zague','Pontos','Persiana diagonal','Grade de quadrados','Coração','Estrela de 4 pontas','Estrela de 8 pontas','Flor','Engrenagem'];
 const SRCN=['Câmera','Oscilador 1','Oscilador 2','Mídia 1','Mídia 2',null,'Ruído','Gradiente','Texto'];
 ['Linear','Radial','Cônico','Losango'].forEach((n,i)=>$('#gtype').add(new Option(n,i)));
@@ -1012,7 +1019,7 @@ $('#pfile').onchange=async e=>{
 };
 
 // ---- perfis calibrados (valores típicos de especificação/literatura; substitua por medições suas e salve como preset) ----
-const SELS={sstd:['NTSC-M','PAL-B/G','PAL-M (Brasil)'],schain:['RGB / componente','S-Video','Composto','RF (antena)'],sdec:['Passa-baixa (sem separação)','Comb (1H NTSC · 2H PAL)','Notch em fsc','Comb 1H adaptativo (NTSC)'],nres:['Desligada (resolução da saída)','256×240 · 5,37 MHz (NES/SNES, PAR 8:7)','320×240 · 6,7 MHz (Mega Drive H40)','320×200 · 7,16 MHz (Amiga lores)','640×240 · 14,3 MHz (hi-res 240p)'],fbmode:['Câmera filma a tela (loop analógico)','Interno · saída do mixer (o loop não passa por NTSC nem CRT)','Interno · após efeitos e Saída (o loop não passa por NTSC nem CRT)','Interno · após o NTSC (o loop não passa pelo CRT)','Interno · após o CRT (monitor pass-thru, sem câmera)'],cabt:['Terminado em 75 Ω','Sem terminação (nível ×2 + eco)','Dupla terminação (nível ×0,67)'],senc:['Sem filtro (console/PC)','Broadcast (Y 4,2 · I 1,3 · Q 0,6 MHz)','Gravador (VHS)'],fldo:['Campo superior primeiro','Campo inferior primeiro'],tpat:['Desligado','Barras SMPTE','Grade + círculo','Multiburst','Caixa móvel']};
+const SELS={sstd:['NTSC-M','PAL-B/G','PAL-M (Brasil)'],schain:['RGB / componente','S-Video','Composto','RF (antena)'],sdec:['Passa-baixa (sem separação)','Comb (1H NTSC · 2H PAL)','Notch em fsc','Comb 1H adaptativo (NTSC)'],nres:['Desligada (resolução da saída)','256×240 · 5,37 MHz (NES/SNES, PAR 8:7)','320×240 · 6,7 MHz (Mega Drive H40)','320×200 · 7,16 MHz (Amiga lores)','640×240 · 14,3 MHz (hi-res 240p)'],fbmode:['Câmera filma a tela','Interno · saída do mixer (o loop não passa por NTSC nem CRT)','Interno · após efeitos e Saída (o loop não passa por NTSC nem CRT)','Interno · após o NTSC (o loop não passa pelo CRT)','Interno · após o CRT (monitor pass-thru, sem câmera)'],cabt:['Terminado em 75 Ω','Sem terminação (nível ×2 + eco)','Dupla terminação (nível ×0,67)'],senc:['Sem filtro (console/PC)','Broadcast (Y 4,2 · I 1,3 · Q 0,6 MHz)','Gravador (VHS)'],fldo:['Campo superior primeiro','Campo inferior primeiro'],tpat:['Desligado','Barras SMPTE','Grade + círculo','Multiburst','Caixa móvel']};
 const TH=['','Barras: transições amarelo→ciano→verde devem borrar na horizontal conforme a banda do croma; dot crawl só em composto com banda Y larga; em PAL o V alterna por linha.','Grade: linhas retas arqueiam conforme o raio do vidro e a distância do olho; franjas R/B nas bordas = convergência em mm. Vermelho = quadro total, amarelo = 90 %, ciano = 80 % (o overscan come do vermelho para dentro).','Multiburst 0,5 / 1 / 2 / 3 / 3,58 / 4,2 MHz: atenuação esperada ≈ 3·(f/BW)² dB, com BW = banda Y em −3 dB.','Caixa móvel: pente nas bordas verticais = entrelaçado; cauda atrás da caixa = persistência; degraus de cinza no rodapé = resposta de brilho/gama.'];
 Object.keys(SELS).forEach(k=>{SELS[k].forEach((n,i)=>$('#'+k).add(new Option(n,i)));$('#'+k).onchange=()=>{P[k]=+$('#'+k).value;thint()}});
 // fonte de 240p/200p: varredura progressiva com o número de linhas da própria fonte
@@ -1128,16 +1135,15 @@ float rayEdge(vec2 dr,vec2 a,vec2 b){
   float tt=(a.x*e.y-a.y*e.x)/den,ss=(a.x*dr.y-a.y*dr.x)/den;
   return (tt>0.&&ss>=-.001&&ss<=1.001)?tt:1e5;
 }
+float circRho(vec2 dr,vec2 c,float r){float k=dot(dr,c),q=k*k-dot(c,c)+r*r;return q<0.?0.:k+sqrt(q);}
 float heartRho(vec2 dr){
-  float m=rayEdge(dr,vec2(0.,-1.),vec2(-.95,.1));
-  m=min(m,rayEdge(dr,vec2(-.95,.1),vec2(-1.,.55)));
-  m=min(m,rayEdge(dr,vec2(-1.,.55),vec2(-.6,.95)));
-  m=min(m,rayEdge(dr,vec2(-.6,.95),vec2(0.,.5)));
-  m=min(m,rayEdge(dr,vec2(0.,.5),vec2(.6,.95)));
-  m=min(m,rayEdge(dr,vec2(.6,.95),vec2(1.,.55)));
-  m=min(m,rayEdge(dr,vec2(1.,.55),vec2(.95,.1)));
-  m=min(m,rayEdge(dr,vec2(.95,.1),vec2(0.,-1.)));
-  return m;
+  // bico em (0,-0.95); as retas são tangentes aos dois círculos
+  float m=rayEdge(dr,vec2(0.,-.95),vec2(.852,-.086));
+  m=min(m,rayEdge(dr,vec2(.852,-.086),vec2(.46,.30)));
+  m=min(m,rayEdge(dr,vec2(.46,.30),vec2(-.46,.30)));
+  m=min(m,rayEdge(dr,vec2(-.46,.30),vec2(-.852,-.086)));
+  m=min(m,rayEdge(dr,vec2(-.852,-.086),vec2(0.,-.95)));
+  return max(m,max(circRho(dr,vec2(.46,.30),.55),circRho(dr,vec2(-.46,.30),.55)));
 }
 float starRho(float an,float n,float k){
   float s=6.28318/n,f=abs(mod(an,s)-.5*s);
@@ -1154,7 +1160,8 @@ vec3 oscg(vec2 p0,float sh,float fq,float spd,float rt,float spn,float pal,vec3 
   if(sh>7.5&&sh<8.5)a=sin(p.x*ar*fq*3.14159-ph)*sin(p.y*fq*3.14159+ph);
   else if(sh>9.5&&sh<10.5)a=.25*(sin(p.x*fq*3.+ph)+sin(p.y*fq*3.-ph*.7)+sin((p.x+p.y)*fq*2.+ph*.5)+sin(r*fq*4.-ph));
   else if(sh>17.5&&sh<18.5)a=.5*(cos(p.x*ar*fq*6.28318-ph)+cos(p.y*fq*6.28318-ph));
-  else if(sh>25.5)a=1.;
+  else if(sh>25.5&&sh<26.5)a=1.;
+  else if(sh>36.5){vec2 c=vec2(.32,0.);a=.5*(sin(length(d-c)*fq*12.566-ph)+sin(length(d+c)*fq*12.566-ph));}
   else{
     if(sh<.5)x=p.x;
     else if(sh<1.5)x=p.y+.08*sin(p.x*9.+ph);
@@ -1178,7 +1185,24 @@ vec3 oscg(vec2 p0,float sh,float fq,float spd,float rt,float spn,float pal,vec3 
     else if(sh<22.5)x=length(d)/starRho(an,12.,.6)*.8;
     else if(sh<23.5)x=length(d)/(1.+.3*cos(6.*an));
     else if(sh<24.5)x=length(d)/(1.+.1*sign(cos(10.*an)))*1.3;
-    else x=(abs(d.x)*1.2+d.y)*1.2;
+    else if(sh<25.5)x=(abs(d.x)*1.2+d.y)*1.2;
+    else if(sh<27.5){vec2 q=d*2.4+vec2(0.,.1);float m=max(rayEdge(normalize(q+1e-5),vec2(.563,-.02),vec2(0.,1.)),0.);
+      vec2 n=normalize(q+1e-5);m=min(rayEdge(n,vec2(.563,-.02),vec2(0.,1.)),rayEdge(n,vec2(0.,1.),vec2(-.563,-.02)));
+      m=min(m,min(rayEdge(n,vec2(-.563,-.02),vec2(0.,-.3)),rayEdge(n,vec2(0.,-.3),vec2(.563,-.02))));
+      x=length(q)/max(m<1e4?m:0.,circRho(n,vec2(0.,-.3),.63))*.8;} // gota
+    else if(sh<28.5){vec2 q=d*2.4;x=.8+max(length(q)-.95,.8-length(q-vec2(.5,.22)))*1.2;} // lua
+    else if(sh<29.5){vec2 q=d*2.4;float m=min(length(q-vec2(-.55,-.12))-.42,length(q-vec2(.55,-.12))-.42);
+      m=min(m,min(length(q-vec2(-.18,.2))-.55,length(q-vec2(.34,.1))-.46));
+      vec2 b=abs(q-vec2(0.,-.3))-vec2(.55,.24);m=min(m,length(max(b,0.))+min(max(b.x,b.y),0.));x=.8+m*1.2;} // nuvem
+    else if(sh<30.5){vec2 q=d*2.4;x=.8+max(length(q-vec2(0.,.75))-1.35,length(q+vec2(0.,.75))-1.35)*1.2;} // olho
+    else if(sh<31.5){vec2 q=d*2.4;x=min(length(q-vec2(.55,0.)),length(q+vec2(.55,0.)))*1.5;} // infinito
+    else if(sh<32.5)x=length(d)/(.4+.6*abs(sin(2.*an)))*1.2; // trevo
+    else if(sh<33.5){vec2 q=d*2.4;vec2 b=abs(q-vec2(-.35,0.))-vec2(.6,.24);
+      float h=max(-(q.x-.15),dot(vec2(.6,.8),vec2(q.x-1.15,abs(q.y))));x=.8+min(max(b.x,b.y),h)*1.2;} // seta
+    else if(sh<34.5){vec2 g=abs(fract(d*3.)-.5);x=max(g.x,g.y)*.9;} // grade
+    else if(sh<35.5){vec2 q=d*4.,k=vec2(1.,1.732),h1=mod(q,k)-k*.5,h2=mod(q-k*.5,k)-k*.5,h=dot(h1,h1)<dot(h2,h2)?h1:h2;
+      h=abs(h);x=max(h.x,dot(h,vec2(.5,.866)))*.9;} // colmeia
+    else{vec2 q=d*vec2(3.,6.);q.x+=.5*mod(floor(q.y),2.);vec2 g=abs(fract(q)-.5);x=max(g.x,g.y)*.9;} // tijolos
     a=sin(x*fq*6.28318-ph);
   }
   float sm=smoothstep(-.3,.3,a);
@@ -1698,6 +1722,16 @@ void main(){
   float y=v.y*clines-.5,k=floor(y);
   gl_FragColor=vec4(mix(linha(max(k,0.)),linha(min(k+1.,clines-1.)),y-k),1.);
 }`;
+// Saída religada no mixer: cada geração atrasa um pouco na horizontal, perde agudos e ganha um resto de ruído
+const REE=HEAD+`
+uniform sampler2D tex;uniform float dx,px,perda,sem;
+vec3 T(float x){return x<0.||x>1.?vec3(0.):texture2D(tex,vec2(x,v.y)).rgb;}
+void main(){
+  float x=v.x-dx;vec3 c=T(x),m=.25*T(x-1.5*px)+.5*c+.25*T(x+1.5*px);
+  c=mix(c,m,min(1.,perda*2.));
+  float n=fract(sin(dot(v+sem,vec2(12.9898,78.233)))*43758.5453)-.5;
+  gl_FragColor=vec4(c+n*perda*.012*step(.004,max(c.r,max(c.g,c.b))),1.);
+}`;
 // Padrões de teste para validar bandas, geometria, convergência, overscan, entrelaçado e brilho
 const TPS=HEAD+`
 uniform vec2 res;uniform float t,tpat,sstd;
@@ -2071,7 +2105,7 @@ void main(){
   a/=ws;
   gl_FragColor=vec4(bq>.5?sqrt(a):a,1.);
 }`;
-const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),pli=prog(LIN),psy=prog(SYS);
+const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),pli=prog(LIN),pre=prog(REE),psy=prog(SYS);
 function L(p,n){let l=p.c[n];if(l===undefined)l=p.c[n]=gl.getUniformLocation(p,n);return l}
 const U=(p,n,a,b,c)=>{
   const l=L(p,n);if(l===null)return;
@@ -2082,7 +2116,7 @@ const U=(p,n,a,b,c)=>{
 };
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);
 gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
-[pf,pd,pfx,psg,ppav,pcr,pcam,pln,ptp,pbd,pbg,pbnd,psy,pli].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
+[pf,pd,pfx,psg,ppav,pcr,pcam,pln,ptp,pbd,pbg,pbnd,psy,pli,pre].forEach(p=>{const a=gl.getAttribLocation(p,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0)});
 
 function tex(){
   const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -3070,6 +3104,9 @@ for(const n of [1,2,3])$('#scn'+n).onclick=()=>{
 };
 $('#scnsave').onclick=()=>{scnArm=!scnArm;$('#scnsave').setAttribute('aria-pressed',scnArm)};
 $('#scnzero').onclick=()=>scnApply({});
+let fbmVisto=null;
+function mostraFb(){const i=(P.fbmode|0)>0;if(i===fbmVisto)return;fbmVisto=i;
+  $('#camoff').hidden=!i;$('#reBox').hidden=!i;document.querySelector('[data-pane=cam]').classList.toggle('semcam',i)}
 function vcamOn(){return !(P.fbmode>0)}
 // o botão fica apagado quando o feedback é interno (não há câmera)
 let fbRaw=null,fbPost=null,fbSig=null,fbCrt=null,tapW=0,tapH=0;
@@ -3108,7 +3145,7 @@ function frame(ms){
   simT+=dtSim;const t=simT;tt=t;frameN++;resize();
   lastDt=Math.min(.1,Math.max(.004,dtSim));
   const E=modulate(dtSim);curE=lastE=E;
-  contact(E,t,dtSim);organic(E,t,dtSim);burst(E);compTex=null;
+  mostraFb();contact(E,t,dtSim);organic(E,t,dtSim);burst(E);compTex=null;
   if(syncLoss.d>0){const a=1-(performance.now()-syncLoss.t0)/1000/syncLoss.d;if(a>0){E.sroll=1.6;E.shold=(E.shold||0)+.5*a;E.sjit=(E.sjit||0)+.5*a}else syncLoss.d=0}
   perTime(E);txlhNow=E.txlh;if(frameN%6===0)drawText();
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
@@ -3144,7 +3181,8 @@ function frame(ms){
       // 2º tap: mistura quadros de idades diferentes antes do enquadramento (como o Video Waaaves)
       if(dly2>0&&E.fdmix>0){const BL=rt('Bl',1);stage(pbl,BL,feedSrc,tp(dly2),()=>U(pbl,'w',E.fdmix),'Taps');feedSrc=BL.t}
     }
-    if(tap)feedSrc=camChain(feedSrc,true);else if(!vcamOn())feedSrc=camChain(feedSrc);
+    if(fm>0){ // cabo de volta: só o que a religação faz (atraso horizontal e perda de banda por geração)
+      const RE=rt('Re',1);stage(pre,RE,feedSrc,null,()=>{U(pre,'dx',(E.rehx||0)/W);U(pre,'px',1/W);U(pre,'perda',E.reperda||0);U(pre,'sem',Math.random())},'Re-entrada');feedSrc=RE.t}
     const dst=T.A[mi];
     qBegin('Mixer');
     lastFeed=feedSrc;drawFB(dst.f,E,feedSrc,t,0);
