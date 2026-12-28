@@ -204,11 +204,18 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_tx"></div>
       </section>
       <section data-pane="mixer">
-        <h4 class="cfg">Barramentos</h4>
+        <h4 class="cfg">Mixer 1</h4>
         <p class="hint">A</p><div class="row"><button data-bus="busA" data-n="1">1</button><button data-bus="busA" data-n="2">2</button><button data-bus="busA" data-n="3">3</button><button data-bus="busA" data-n="4">4</button></div>
         <p class="hint">B</p><div class="row"><button data-bus="busB" data-n="1">1</button><button data-bus="busB" data-n="2">2</button><button data-bus="busB" data-n="3">3</button><button data-bus="busB" data-n="4">4</button></div>
         <div class="row"><label class="sel">Modo A/B <select id="bmix"></select></label><button data-t="swap" aria-pressed="false">A⇄B</button><button data-t="llin" aria-pressed="false">Luz linear</button></div>
-        <p class="hint">Keyer</p><div class="row"><button data-bus="kin" data-n="0">Fora</button><button data-bus="kin" data-n="1">1</button><button data-bus="kin" data-n="2">2</button><button data-bus="kin" data-n="3">3</button><button data-bus="kin" data-n="4">4</button></div>
+        <div class="grid" id="g_m1"></div>
+        <h4 class="cfg">Mixer 2</h4>
+        <p class="hint">A</p><div class="row"><button data-bus="bus2A" data-n="0">M1</button><button data-bus="bus2A" data-n="1">1</button><button data-bus="bus2A" data-n="2">2</button><button data-bus="bus2A" data-n="3">3</button><button data-bus="bus2A" data-n="4">4</button></div>
+        <p class="hint">B</p><div class="row"><button data-bus="bus2B" data-n="0">M1</button><button data-bus="bus2B" data-n="1">1</button><button data-bus="bus2B" data-n="2">2</button><button data-bus="bus2B" data-n="3">3</button><button data-bus="bus2B" data-n="4">4</button></div>
+        <div class="row"><label class="sel">Modo <select id="md2"></select></label><label class="sel">Transição <select id="bwipe2"></select></label></div>
+        <div class="grid" id="g_m2"></div>
+        <h4 class="cfg">Keyer</h4>
+        <div class="row"><button data-bus="kin" data-n="0">Fora</button><button data-bus="kin" data-n="1">1</button><button data-bus="kin" data-n="2">2</button><button data-bus="kin" data-n="3">3</button><button data-bus="kin" data-n="4">4</button></div>
         <div class="row"><label class="sel">Modo do keyer <select id="mdC"></select></label></div>
         <div style="display:none"><select id="sA"></select><select id="sB"></select><select id="sC"></select><select id="sD"></select><select id="mdD"></select></div>
         <div class="grid" id="g_mix"></div>
@@ -450,7 +457,8 @@ const defs=[
  ['txscroll','Rolagem',-1,1,.01,0],
  ['txlh','Espaço linhas',.6,2.5,.01,1.2],
  ['#','Mistura'],
- ['oscmix','A → B',0,1,.01,.04],
+ ['oscmix','Mixer 1: A → B',0,1,.01,.04],
+ ['mix2','Mixer 2: A → B',0,1,.01,0],
  ['lvC','Nível do keyer',0,1,.01,0],
  ['keyC','Luma do keyer',0,1,.01,0],
  ['#','Transição'],
@@ -654,7 +662,7 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,in1:2,in2:1,in3:0,in4:0,busA:2,busB:1,kin:0,aim:0,visor:0,osc3:1,osc4:3,oscfreq3:4,oscfreq4:4,pal3:0,pal4:0,o3a:[0,0,0],o3b:[1,1,1],o4a:[0,0,0],o4b:[1,1,1],lvD:0,keyD:0,srcA:10,srcB:1,srcC:1,srcD:7,mdC:0,mdD:0,rtap:2,rinv:0,rswap:0,osc2:2,mfit1:1,mfit2:1};
+const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,in1:2,in2:1,in3:0,in4:0,busA:2,busB:1,kin:0,aim:0,visor:0,osc3:1,osc4:3,oscfreq3:4,oscfreq4:4,pal3:0,pal4:0,o3a:[0,0,0],o3b:[1,1,1],o4a:[0,0,0],o4b:[1,1,1],lvD:0,keyD:0,bus2A:0,bus2B:3,mix2:0,md2:0,wmode2:0,src2A:-1,src2B:-1,srcA:10,srcB:1,srcC:1,srcD:7,mdC:0,mdD:0,rtap:2,rinv:0,rswap:0,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
@@ -754,7 +762,7 @@ function syncFavs(){
 }
 setInterval(syncFavs,120);
 // knobs: o <input type=range> continua sendo a fonte de verdade (P, favoritos, faixas); o knob só o espelha e o controla
-const KNOBS=[],KEEPSL=new Set(['oscmix']),KA0=-2.356,KA1=2.356;
+const KNOBS=[],KEEPSL=new Set(['oscmix','mix2']),KA0=-2.356,KA1=2.356;
 function kpath(a0,a1,r){if(Math.abs(a1-a0)<.004)return'';const p=a=>[(20+r*Math.sin(a)).toFixed(2),(20-r*Math.cos(a)).toFixed(2)],q=p(a0),e=p(a1);return'M'+q[0]+' '+q[1]+'A'+r+' '+r+' 0 '+(Math.abs(a1-a0)>Math.PI?1:0)+' '+(a1>a0?1:0)+' '+e[0]+' '+e[1]}
 function makeKnob(w,id,inp){
   w.classList.add('kn');
@@ -950,7 +958,8 @@ $('#sA').onchange=()=>{P.srcA=+$('#sA').value;srcPicked(P.srcA)};
 $('#sB').onchange=()=>{P.srcB=+$('#sB').value;srcPicked(P.srcB)};
 ['C','D'].forEach(c=>$('#s'+c).onchange=()=>{const k='src'+c;P[k]=+$('#s'+c).value;srcPicked(P[k]);if(!P['lv'+c])setSlider('lv'+c,.5,'temp')});
 // canal em uso: A e B sempre; C e D só com nível acima de zero
-function emUso(id,X=P){return X.srcA===id||X.srcB===id||(X.lvC>0&&X.srcC===id)||(X.lvD>0&&X.srcD===id)}
+function emUso(id,X=P){return emUso1(id,X)||X.src2A===id||(X.mix2>0&&X.src2B===id)}
+function emUso1(id,X){return X.srcA===id||X.srcB===id||(X.lvC>0&&X.srcC===id)||(X.lvD>0&&X.srcD===id)}
 sync();
 
 // ---- presets ----
@@ -1038,8 +1047,9 @@ function migraRetorno(o){
   return Object.assign({},o,{srcA:m>.5?B:A,srcB:9,oscmix:Math.max(0,Math.min(.98,g)),fbmode:0});
 }
 function migraEntradas(o){
+  if(o&&o.in1!==undefined&&o.bus2A===undefined)return Object.assign({},o,{bus2A:0,mix2:0});
   if(!o||o.in1!==undefined||o.srcA===undefined)return o;
-  const r=Object.assign({},o,{in3:0,in4:0,busA:1,busB:2,kin:0,aim:0}),key=(k,n)=>k==='pal'?k+n:k+(n>1?n:'');
+  const r=Object.assign({},o,{bus2A:0,mix2:0,in3:0,in4:0,busA:1,busB:2,kin:0,aim:0}),key=(k,n)=>k==='pal'?k+n:k+(n>1?n:'');
   [o.srcA,o.srcB,o.lvC>0?o.srcC:null].forEach((id,i)=>{if(id==null)return;const n=i+1;
     r['in'+n]={0:1,10:1,1:2,2:2,3:3,4:4,6:5,7:6,8:7,9:8}[id]||0;if(id===0)r.aim=1;if(n===3)r.kin=3;
     if(id===1||id===2){['osc','oscfreq','oscspd','oscrot','oscspin','pal','oscch','oscchs','oscchw'].forEach(k=>{const v=o[key(k,id)];if(v!==undefined)r[key(k,n)]=v});
@@ -1190,6 +1200,7 @@ const FB=HEAD+`
 uniform float dith,srconly;
 uniform sampler2D cam,prev,media,media2,txt;uniform vec2 cs,fpx,ms,ms2,mo1,mo2;uniform vec3 ckey,o1a,o1b,o2a,o2b,nzA,nzB,gA,gB,txbg;
 uniform sampler2D ret;uniform float srcC,srcD,lvC,lvD,keyC,keyD,mdC,mdD;
+uniform float src2A,src2B,mix2,md2,wmode2;float wm;
 uniform float t,ar,key,kinv,mir,oscdrift,oscmix,oscfreq,oscspd,osc,wmode,chroma,ctol,edge,wsoft,swap,pip,pipsrc,pipx,pipy,pipsz,srcA,srcB,osc2,oscfreq2,oscspd2,oscrot,oscspin,oscrot2,oscspin2,mixmode,pal1,pal2,wrot,wspin,fseed,fxlens,txasp,nzscale,nzspd,nzcon,nzgrain,gtype,gmir,gang,gspin,gcyc,gspd,txsize,txx,txy,txscroll,oscch,oscchs,oscchw,oscch2,oscchs2,oscchw2;
 const mat3 YIQ=mat3(.299,.596,.211,.587,-.274,-.523,.114,-.322,.312);
 const mat3 RGB=mat3(1.,1.,1.,.9562,-.2727,-1.1037,.6214,-.6468,1.7006);
@@ -1361,34 +1372,34 @@ vec3 getSrc(float id,vec2 q){
 }
 float wpos(vec2 q,vec2 d){
   float hd=.5*length(vec2(ar,1.)),an=atan(d.y,d.x);
-  if(wmode<1.5)return q.x;
-  if(wmode<2.5)return q.y;
-  if(wmode<3.5)return length(d)/hd;
-  if(wmode<4.5)return max(abs(q.x-.5),abs(q.y-.5))*2.;
-  if(wmode<5.5)return abs(q.x-.5)+abs(q.y-.5);
-  if(wmode<6.5)return poly(d,3.)/hd;
-  if(wmode<7.5)return clamp(star(d)/(hd*1.6),0.,1.);
-  if(wmode<8.5)return poly(d,6.)/hd;
-  if(wmode<9.5)return (q.x+q.y)*.5;
-  if(wmode<10.5)return fract(q.y*8.);
-  if(wmode<11.5)return fract(q.x*8.);
-  if(wmode<12.5)return an/6.28318+.5;
-  if(wmode<13.5)return abs(q.x-.5)*2.;
-  if(wmode<14.5)return abs(q.y-.5)*2.;
-  if(wmode<15.5)return length(d)*.382/(starRho(an,5.,.382)*hd);
-  if(wmode<16.5)return length(d)*.577/(starRho(an,6.,.577)*hd);
-  if(wmode<17.5)return poly(d,5.)/hd;
-  if(wmode<18.5)return poly(d,8.)/hd;
-  if(wmode<19.5)return min(abs(q.x-.5),abs(q.y-.5))*2.;
-  if(wmode<20.5)return fract(an/6.28318+length(d)/hd*2.);
-  if(wmode<21.5)return .1+.8*q.x+.1*(abs(fract(q.y*6.)-.5)*4.-1.);
-  if(wmode<22.5)return length(fract(vec2(q.x*ar,q.y)*6.)-.5)/.7071;
-  if(wmode<23.5)return fract((q.x+q.y)*6.);
-  if(wmode<24.5){vec2 g=fract(vec2(q.x*ar,q.y)*8.)-.5;return max(abs(g.x),abs(g.y))*2.;}
-  if(wmode<25.5)return length(d)*.5/(heartRho(normalize(d+1e-6))*hd);
-  if(wmode<26.5)return length(d)*.3/(starRho(an,4.,.3)*hd);
-  if(wmode<27.5)return length(d)*.5/(starRho(an,8.,.5)*hd);
-  if(wmode<28.5)return length(d)*.7/((1.+.3*cos(6.*an))*hd);
+  if(wm<1.5)return q.x;
+  if(wm<2.5)return q.y;
+  if(wm<3.5)return length(d)/hd;
+  if(wm<4.5)return max(abs(q.x-.5),abs(q.y-.5))*2.;
+  if(wm<5.5)return abs(q.x-.5)+abs(q.y-.5);
+  if(wm<6.5)return poly(d,3.)/hd;
+  if(wm<7.5)return clamp(star(d)/(hd*1.6),0.,1.);
+  if(wm<8.5)return poly(d,6.)/hd;
+  if(wm<9.5)return (q.x+q.y)*.5;
+  if(wm<10.5)return fract(q.y*8.);
+  if(wm<11.5)return fract(q.x*8.);
+  if(wm<12.5)return an/6.28318+.5;
+  if(wm<13.5)return abs(q.x-.5)*2.;
+  if(wm<14.5)return abs(q.y-.5)*2.;
+  if(wm<15.5)return length(d)*.382/(starRho(an,5.,.382)*hd);
+  if(wm<16.5)return length(d)*.577/(starRho(an,6.,.577)*hd);
+  if(wm<17.5)return poly(d,5.)/hd;
+  if(wm<18.5)return poly(d,8.)/hd;
+  if(wm<19.5)return min(abs(q.x-.5),abs(q.y-.5))*2.;
+  if(wm<20.5)return fract(an/6.28318+length(d)/hd*2.);
+  if(wm<21.5)return .1+.8*q.x+.1*(abs(fract(q.y*6.)-.5)*4.-1.);
+  if(wm<22.5)return length(fract(vec2(q.x*ar,q.y)*6.)-.5)/.7071;
+  if(wm<23.5)return fract((q.x+q.y)*6.);
+  if(wm<24.5){vec2 g=fract(vec2(q.x*ar,q.y)*8.)-.5;return max(abs(g.x),abs(g.y))*2.;}
+  if(wm<25.5)return length(d)*.5/(heartRho(normalize(d+1e-6))*hd);
+  if(wm<26.5)return length(d)*.3/(starRho(an,4.,.3)*hd);
+  if(wm<27.5)return length(d)*.5/(starRho(an,8.,.5)*hd);
+  if(wm<28.5)return length(d)*.7/((1.+.3*cos(6.*an))*hd);
   return length(d)*.9/((1.+.1*sign(cos(10.*an)))*hd);
 }
 float luma(vec3 c){return dot(c,vec3(.299,.587,.114));}
@@ -1399,6 +1410,11 @@ vec3 toG(vec3 c){return llin>.5?pow(max(c,0.),vec3(1./2.2)):c;}
 vec3 lmix(vec3 a,vec3 b,float x){return toG(mix(toL(a),toL(b),x));}
 uniform float despill,kbw;
 float ckmask(vec2 q){return smoothstep(ctol,ctol+.08,length((YIQ*getSrc(srcC,q)).yz-(YIQ*ckey).yz));}
+float wipeM(float f,vec2 d){
+  float wa=wrot+t*wspin,wc=cos(wa),wsn=sin(wa);vec2 dr=mat2(wc,-wsn,wsn,wc)*d;
+  vec2 ex=.5*vec2(ar*abs(wc)+abs(wsn),ar*abs(wsn)+abs(wc));
+  float e=f*(1.+2.*wsoft)-wsoft;return 1.-smoothstep(e-wsoft,e+wsoft,wpos(dr/ex*.5+.5,dr));
+}
 vec3 mixM(vec3 a,vec3 b,float m,float md){
   if(md<.5)return lmix(a,b,m);
   vec3 A=toL(a)*min(1.,2.-2.*m),B=toL(b)*min(1.,2.*m);
@@ -1427,6 +1443,7 @@ void main(){
   }
   if(swap>.5){vec3 tmp=k;k=o;o=tmp;}
   float m=oscmix;
+  wm=wmode;
   if(wmode>.5){
     float wa=wrot+t*wspin,wc=cos(wa),wsn=sin(wa);
     vec2 dr=mat2(wc,-wsn,wsn,wc)*d;
@@ -1436,6 +1453,14 @@ void main(){
   }
     if(key>0.){float g=smoothstep(key-.05,key+.05,luma(o));if(kinv>.5)g=1.-g;m*=g;}
   vec3 sc=mixM(k,o,m,mixmode);
+  if(mix2>0.||src2A>-.5){ // segundo mixer: -1 é a saída do primeiro (M1)
+    vec3 a=sc,b=sc;
+    if(src2A>-.5)a=getSrc(src2A,q);
+    if(mix2>0.){
+      if(src2B>-.5)b=getSrc(src2B,q);
+      wm=wmode2;sc=mixM(a,b,wm>.5?wipeM(mix2,d):mix2,md2);
+    }else sc=a;
+  }
   if(lvC>0.&&srcC<12.5){vec3 c=getSrc(srcC,q);float mk=1.;
     if(chroma>.5){vec3 fy=YIQ*c;vec2 kd=(YIQ*ckey).yz;mk=smoothstep(ctol,ctol+.08,length(fy.yz-kd));
       if(kbw>0.){float sg=.00356/kbw,ws=0.,ac=0.;for(int i=-3;i<=3;i++){float g=exp(-.36*float(i*i));ac+=g*ckmask(q+vec2(float(i)*.85*sg,0.));ws+=g;}mk=ac/ws;}
@@ -2939,7 +2964,7 @@ function modulate(dt){
   return E;
 }
 const LNK=['zoom','rot','ox','oy','cyaw','cpit','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
-const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','osc3','osc4','oscfreq3','oscfreq4','oscspd3','oscspd4','oscrot3','oscrot4','oscspin3','oscspin4','oscch3','oscch4','oscchs3','oscchs4','oscchw3','oscchw4','pal3','pal4','srcC','srcD','lvC','lvD','keyC','keyD','mdC','mdD','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','src2A','src2B','mix2','md2','wmode2','osc3','osc4','oscfreq3','oscfreq4','oscspd3','oscspd4','oscrot3','oscrot4','oscspin3','oscspin4','oscch3','oscch4','oscchs3','oscchs4','oscchw3','oscchw4','pal3','pal4','srcC','srcD','lvC','lvD','keyC','keyD','mdC','mdD','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
@@ -3204,7 +3229,8 @@ function usaRet(){return emUso(9)}
 function mostraFb(){}
 function vcamOn(){return !P.aim&&[1,2,3,4].some(n=>P['in'+n]===1)}
 function idDe(n,X){return [13,X.aim?0:10,[1,2,11,12][n-1],3,4,6,7,8,9][X['in'+n]|0]}
-function patch(X){X.srcA=idDe(X.busA,X);X.srcB=idDe(X.busB,X);X.srcC=X.kin>0?idDe(X.kin,X):13;X.rtap=2}
+function patch(X){X.srcA=idDe(X.busA,X);X.srcB=idDe(X.busB,X);X.srcC=X.kin>0?idDe(X.kin,X):13;X.rtap=2;
+  X.src2A=X.bus2A>0?idDe(X.bus2A,X):-1;X.src2B=X.bus2B>0?idDe(X.bus2B,X):-1}
 // o botão fica apagado quando o feedback é interno (não há câmera)
 let fbPost=null,tapW=0,tapH=0; // fbPost: saída final do quadro anterior, para o retorno
 let syncLoss={t0:0,d:0};
@@ -3356,6 +3382,11 @@ document.querySelectorAll('[data-bus]').forEach(b=>b.onclick=()=>{const k=b.data
 $('#plug').onchange=()=>{const t=+$('#plug').value;if(t===1)[1,2,3,4].forEach(n=>{if(P['in'+n]===1)P['in'+n]=0});P['in'+cur]=t;patch(P);painel();srcPicked(idDe(cur,P))};
 $('#aim').onchange=()=>{P.aim=+$('#aim').value;painel()};
 $('#visor').onclick=()=>{P.visor=(P.visor+1)%3;painel()};
+for(const [id,g] of [['oscmix','g_m1'],['mix2','g_m2']]){const w=SL[id].inp.parentElement;w.style.gridColumn='1/-1';$('#'+g).append(w)}
+['Crossfade','Aditivo','Máximo','Diferença'].forEach((n,i)=>$('#md2').add(new Option(n,i)));
+$('#bwipe2').innerHTML=$('#bwipe').innerHTML;
+$('#md2').onchange=()=>P.md2=+$('#md2').value;$('#bwipe2').onchange=()=>P.wmode2=+$('#bwipe2').value;
+const p1=window.painel;window.painel=()=>{p1();$('#md2').value=P.md2;$('#bwipe2').value=P.wmode2};
 patch(P);painel()}
 </script>
 </body>
