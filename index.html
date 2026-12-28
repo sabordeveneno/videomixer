@@ -2222,7 +2222,13 @@ void main(){
   a/=ws;
   gl_FragColor=vec4(bq>.5?sqrt(a):a,1.);
 }`;
-const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),pf=prog(FB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),pli=prog(LIN),pre=prog(REE),psy=prog(SYS);
+// as fontes são desenhadas uma a uma em texturas; o mixer só lê essas texturas.
+// Assim o código dos geradores é compilado uma vez, e não a cada uso dentro do mixer.
+const CUT1=FB.indexOf('vec3 getSrc('),CUT2=FB.indexOf('float lm(vec2 p)');
+const SFB=FB.slice(0,CUT2)+'uniform float sid;void main(){gl_FragColor=vec4(getSrc(sid,v),1.);}';
+const MFB=(FB.slice(0,CUT1)+'uniform sampler2D iA,iB,iC,iM,iN;'+FB.slice(FB.indexOf('\n}',CUT1)+2))
+  .replace(/getSrc\(src(A|B|C|D|2A|2B),((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g,(m,k,q)=>'texture2D('+({A:'iA',B:'iB',C:'iC',D:'iC','2A':'iM','2B':'iN'})[k]+','+q+').rgb');
+const pbl=prog(HEAD+'uniform sampler2D tex,hist;uniform float w;void main(){gl_FragColor=vec4(mix(texture2D(tex,v).rgb,texture2D(hist,v).rgb,w),1.);}'),ps=prog(SFB),pf=prog(MFB),pd=prog(DS),pfx=prog(FXS),psg=prog(SGS),ppav=prog(PAV),pcr=prog(CRS),pcam=prog(CAMS),pln=prog(LNS),ptp=prog(TPS),pbd=prog(BDS),pbg=prog(BGS),pbnd=prog(BND),pli=prog(LIN),pre=prog(REE),psy=prog(SYS);
 function L(p,n){let l=p.c[n];if(l===undefined)l=p.c[n]=gl.getUniformLocation(p,n);return l}
 const U=(p,n,a,b,c)=>{
   const l=L(p,n);if(l===null)return;
@@ -3081,6 +3087,14 @@ function upVideo(tex,el,w,h){
 }
 let cabo=null,rpos=0;
 function drawFB(dstF,E,feedSrc,t,srcOnly){
+  if(srcOnly)return passFB(ps,dstF,E,feedSrc,t,E.srcA);
+  const feitas={},tex=[E.srcA,E.srcB,E.lvC>0?E.srcC:13,E.src2A,E.mix2>0?E.src2B:-1].map((id,i)=>{
+    if(id<0)id=13;
+    if(!(id in feitas)){const r=rt('S'+i,1);passFB(ps,r.f,E,feedSrc,t,id);feitas[id]=r.t}
+    return feitas[id]});
+  passFB(pf,dstF,E,feedSrc,t,tex);
+}
+function passFB(pf,dstF,E,feedSrc,t,fonte){
   const ca=W/H;
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,camTex);
   gl.bindFramebuffer(gl.FRAMEBUFFER,dstF);gl.viewport(0,0,W,H);
@@ -3093,7 +3107,7 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
   ['o3a','o3b','o4a','o4b'].forEach(k=>U(pf,k,P[k][0],P[k][1],P[k][2]));
   U(pf,'nzA',P.nzA[0],P.nzA[1],P.nzA[2]);U(pf,'nzB',P.nzB[0],P.nzB[1],P.nzB[2]);U(pf,'gA',P.gA[0],P.gA[1],P.gA[2]);U(pf,'gB',P.gB[0],P.gB[1],P.gB[2]);U(pf,'txbg',P.txB[0],P.txB[1],P.txB[2]);U(pf,'txasp',txtCv.width/txtCv.height);
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,txtTex);gl.uniform1i(L(pf,'txt'),6);
-  U(pf,'t',t);U(pf,'ar',ca);U(pf,'fseed',Math.random());U(pf,'srconly',srcOnly?1:0);U(pf,'dith',(srcOnly||hpUsed)?0:1);
+  U(pf,'t',t);U(pf,'ar',ca);U(pf,'fseed',Math.random());U(pf,'srconly',0?1:0);U(pf,'dith',(0||hpUsed)?0:1);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,media[0].tex);gl.uniform1i(L(pf,'media'),3);
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,media[1].tex);gl.uniform1i(L(pf,'media2'),4);
   for(let i=0;i<2;i++){
@@ -3105,6 +3119,8 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
     U(pf,i?'ms2':'ms',sx/sc,sy/sc);U(pf,i?'mo2':'mo1',E['m'+n+'x']*.5,E['m'+n+'y']*.5);
   }
   FBK.forEach(k=>U(pf,k,E[k]));
+  if(Array.isArray(fonte))fonte.forEach((x,i)=>{gl.activeTexture(gl.TEXTURE8+i);gl.bindTexture(gl.TEXTURE_2D,x);gl.uniform1i(L(pf,['iA','iB','iC','iM','iN'][i]),8+i)});
+  else U(pf,'sid',fonte);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
 function camChain(src,geo){
