@@ -119,12 +119,12 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="presets">Presets</button>
       <button role="tab" data-tab="fav">Favs</button>
-      <button role="tab" data-tab="src">Fontes</button>
+      <button role="tab" data-tab="src">Entradas</button>
       <button role="tab" data-tab="mixer">Mix</button>
-      <button role="tab" data-tab="sinal">NTSC</button>
+      <button role="tab" data-tab="sinal">Cabo</button>
       <button role="tab" data-tab="bend">Bend</button>
-      <button role="tab" data-tab="crt">CRT</button>
-      <button role="tab" data-tab="cam">Cam</button>
+      <button role="tab" data-tab="crt">TV</button>
+      <button role="tab" data-tab="cam" style="display:none">Cam</button>
       <button role="tab" data-tab="pa">Proc</button>
       <button role="tab" data-tab="saida">Saída</button>
       <button role="tab" data-tab="audio">Áudio</button>
@@ -144,6 +144,10 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_fav"></div>
       </section>
       <section data-pane="src">
+        <h4 class="cfg">Entradas</h4>
+        <div class="row"><button data-in="1">1</button><button data-in="2">2</button><button data-in="3">3</button><button data-in="4">4</button></div>
+        <div class="row"><label class="sel">Plugado <select id="plug"></select></label></div>
+        <div class="row" id="camrow"><label class="sel">Apontada para <select id="aim"></select></label><button id="visor"></button></div>
         <h4 class="cfg">Câmera</h4>
         <div class="row"><button id="cam">Ativar câmera</button><button id="flip">Virar</button><button data-t="mir" aria-pressed="false">Espelhar</button></div>
         <h4 class="cfg">Osciladores</h4>
@@ -159,6 +163,18 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
             <label class="sel">Paleta <select id="pal2"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o2a"></label><label class="sel">B <input type="color" id="o2b"></label></div>
             <div class="stack" id="g_osc2"></div>
+          </div>
+          <div class="col">
+            <label class="sel">Forma <select id="bosc3"></select></label>
+            <label class="sel">Paleta <select id="pal3"></select></label>
+            <div class="row"><label class="sel">A <input type="color" id="o3a"></label><label class="sel">B <input type="color" id="o3b"></label></div>
+            <div class="stack" id="g_osc3"></div>
+          </div>
+          <div class="col">
+            <label class="sel">Forma <select id="bosc4"></select></label>
+            <label class="sel">Paleta <select id="pal4"></select></label>
+            <div class="row"><label class="sel">A <input type="color" id="o4a"></label><label class="sel">B <input type="color" id="o4b"></label></div>
+            <div class="stack" id="g_osc4"></div>
           </div>
         </div>
         <h4 class="cfg">Mídias</h4>
@@ -188,14 +204,16 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_tx"></div>
       </section>
       <section data-pane="mixer">
-        <h4 class="cfg">Canais</h4>
-        <div class="row"><label class="sel">A <select id="sA"></select></label><label class="sel">B <select id="sB"></select></label><button data-t="swap" aria-pressed="false">A⇄B</button></div>
-        <div class="row"><label class="sel">Modo A/B <select id="bmix"></select></label><button data-t="llin" aria-pressed="false">Luz linear</button></div>
-        <div class="row"><label class="sel">C <select id="sC"></select></label><label class="sel">Modo <select id="mdC"></select></label></div>
-        <div class="row"><label class="sel">D <select id="sD"></select></label><label class="sel">Modo <select id="mdD"></select></label></div>
+        <h4 class="cfg">Barramentos</h4>
+        <p class="hint">A</p><div class="row"><button data-bus="busA" data-n="1">1</button><button data-bus="busA" data-n="2">2</button><button data-bus="busA" data-n="3">3</button><button data-bus="busA" data-n="4">4</button></div>
+        <p class="hint">B</p><div class="row"><button data-bus="busB" data-n="1">1</button><button data-bus="busB" data-n="2">2</button><button data-bus="busB" data-n="3">3</button><button data-bus="busB" data-n="4">4</button></div>
+        <div class="row"><label class="sel">Modo A/B <select id="bmix"></select></label><button data-t="swap" aria-pressed="false">A⇄B</button><button data-t="llin" aria-pressed="false">Luz linear</button></div>
+        <p class="hint">Keyer</p><div class="row"><button data-bus="kin" data-n="0">Fora</button><button data-bus="kin" data-n="1">1</button><button data-bus="kin" data-n="2">2</button><button data-bus="kin" data-n="3">3</button><button data-bus="kin" data-n="4">4</button></div>
+        <div class="row"><label class="sel">Modo do keyer <select id="mdC"></select></label></div>
+        <div style="display:none"><select id="sA"></select><select id="sB"></select><select id="sC"></select><select id="sD"></select><select id="mdD"></select></div>
         <div class="grid" id="g_mix"></div>
         <div id="reBox"><h4 class="cfg">Cabo de retorno</h4>
-        <div class="row"><label class="sel">Sai de <select id="rtap"></select></label><label class="sel">Canais <select id="rswap"></select></label><button data-t="rinv" aria-pressed="false">Inverter</button></div>
+        <div class="row"><label class="sel" style="display:none">Sai de <select id="rtap"></select></label><label class="sel">Canais <select id="rswap"></select></label><button data-t="rinv" aria-pressed="false">Inverter</button></div>
         <div class="grid" id="g_rein"></div></div>
         <h4 class="cfg">Transição</h4>
         <div class="row"><label class="sel">Forma <select id="bwipe"></select></label></div>
@@ -391,6 +409,22 @@ const defs=[
  ['oscch2','Matiz inicial',0,1,.01,.5],
  ['oscchs2','Ciclagem',-.5,.5,.005,.03],
  ['oscchw2','Largura matiz',0,1,.01,.25],
+ ['#','Osc 3'],
+ ['oscfreq3','Freq',1,12,.1,4],
+ ['oscspd3','Veloc',-4,4,.05,1],
+ ['oscrot3','Ângulo',-3.1416,3.1416,.01,0],
+ ['oscspin3','Giro',-3,3,.01,0],
+ ['oscch3','Matiz inicial',0,1,.01,.5],
+ ['oscchs3','Ciclagem',-.5,.5,.005,.03],
+ ['oscchw3','Largura matiz',0,1,.01,.25],
+ ['#','Osc 4'],
+ ['oscfreq4','Freq',1,12,.1,4],
+ ['oscspd4','Veloc',-4,4,.05,1],
+ ['oscrot4','Ângulo',-3.1416,3.1416,.01,0],
+ ['oscspin4','Giro',-3,3,.01,0],
+ ['oscch4','Matiz inicial',0,1,.01,.5],
+ ['oscchs4','Ciclagem',-.5,.5,.005,.03],
+ ['oscchw4','Largura matiz',0,1,.01,.25],
  ['#','Mídia 1'],
  ['m1s','Escala',.1,4,.01,1],
  ['m1x','Pos X',-1,1,.01,0],
@@ -417,10 +451,8 @@ const defs=[
  ['txlh','Espaço linhas',.6,2.5,.01,1.2],
  ['#','Mistura'],
  ['oscmix','A → B',0,1,.01,.04],
- ['lvC','Nível C',0,1,.01,0],
- ['keyC','Luma key C',0,1,.01,0],
- ['lvD','Nível D',0,1,.01,0],
- ['keyD','Luma key D',0,1,.01,0],
+ ['lvC','Nível do keyer',0,1,.01,0],
+ ['keyC','Luma do keyer',0,1,.01,0],
  ['#','Transição'],
  ['wsoft','Suavidade',.01,.4,.005,.01],
  ['wrot','Ângulo',-3.1416,3.1416,.01,0],
@@ -622,11 +654,11 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,srcA:10,srcB:1,srcC:1,srcD:7,mdC:0,mdD:0,rtap:2,rinv:0,rswap:0,osc2:2,mfit1:1,mfit2:1};
+const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,in1:2,in2:1,in3:0,in4:0,busA:2,busB:1,kin:0,aim:0,visor:0,osc3:1,osc4:3,oscfreq3:4,oscfreq4:4,pal3:0,pal4:0,o3a:[0,0,0],o3b:[1,1,1],o4a:[0,0,0],o4b:[1,1,1],lvD:0,keyD:0,srcA:10,srcB:1,srcC:1,srcD:7,mdC:0,mdD:0,rtap:2,rinv:0,rswap:0,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
-const HMAP={'Re-entrada':'rein','Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
+const HMAP={'Re-entrada':'rein','Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Osc 3':'osc3','Osc 4':'osc4','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
 const TABOF={'Re-entrada':'Mix','Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Proc','Difer.':'Proc','Áudio':'Áudio','Saída':'Saída'};
 let cur_g;
 const DEFAULTS={},ORIG={};
@@ -810,7 +842,7 @@ $('#mfit2').onchange=()=>{P.mfit2=+$('#mfit2').value};
 ['Arco-íris','Duas cores'].forEach((n,i)=>{$('#pal1').add(new Option(n,i));$('#pal2').add(new Option(n,i))});
 function toHex(a){return '#'+a.map(x=>Math.round(Math.min(1,Math.max(0,x))*255).toString(16).padStart(2,'0')).join('')}
 function fromHex(h){return [1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255)}
-const COLKEYS=['o1a','o1b','o2a','o2b','nzA','nzB','gA','gB','txA','txB'];
+const COLKEYS=['o1a','o1b','o2a','o2b','o3a','o3b','o4a','o4b','nzA','nzB','gA','gB','txA','txB'];
 function setColors(){COLKEYS.forEach(k=>{$('#'+k).value=toHex(P[k])});drawText()}
 COLKEYS.forEach(k=>{$('#'+k).oninput=()=>{P[k]=fromHex($('#'+k).value);if(k[0]==='t')drawText()}});
 $('#pal1').onchange=()=>{P.pal1=+$('#pal1').value};
@@ -824,7 +856,7 @@ SRCN.forEach((n,i)=>{if(!n)return; // índice 5 reservado (presets antigos)
 ['Antes dos efeitos','Saída final','Depois do composto'].forEach((n,i)=>$('#rtap').add(new Option(n,i)));
 ['RGB','GBR','BRG'].forEach((n,i)=>$('#rswap').add(new Option(n,i)));
 ['mdC','mdD','rtap','rswap'].forEach(k=>$('#'+k).onchange=()=>{P[k]=+$('#'+k).value});
-function labels(){$('#bosc').value=P.osc;$('#bosc2').value=P.osc2;$('#bwipe').value=P.wmode;$('#sA').value=P.srcA;$('#sB').value=P.srcB;$('#sC').value=P.srcC;$('#sD').value=P.srcD;['mdC','mdD','rtap','rswap'].forEach(k=>$('#'+k).value=P[k]);$('#bmix').value=P.mixmode;$('#cedge').value=P.cedge;$('#cmaskt').value=P.cmaskt;$('#cserr').value=P.cserr;$('#txal').value=P.txal;$('#gtype').value=P.gtype;$('#mfit1').value=P.mfit1;$('#mfit2').value=P.mfit2;$('#pal1').value=P.pal1;$('#pal2').value=P.pal2;setColors();$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm];$('#bpip').textContent='PiP: '+['Entrada B','Entrada A','Feedback'][P.pipsrc];$('#bmir').textContent='Espelho: '+['Off','Esq→Dir','Dir→Esq','Cima→Baixo','Baixo→Cima','Quadrantes'][P.fxmir]}
+function labels(){window.painel&&painel();$('#bosc').value=P.osc;$('#bosc2').value=P.osc2;$('#bwipe').value=P.wmode;$('#sA').value=P.srcA;$('#sB').value=P.srcB;$('#sC').value=P.srcC;$('#sD').value=P.srcD;['mdC','mdD','rtap','rswap'].forEach(k=>$('#'+k).value=P[k]);$('#bmix').value=P.mixmode;$('#cedge').value=P.cedge;$('#cmaskt').value=P.cmaskt;$('#cserr').value=P.cserr;$('#txal').value=P.txal;$('#gtype').value=P.gtype;$('#mfit1').value=P.mfit1;$('#mfit2').value=P.mfit2;$('#pal1').value=P.pal1;$('#pal2').value=P.pal2;setColors();$('#bsat').textContent='Saturação: '+['Clip','Dobra','Envolve'][P.satm];$('#bpip').textContent='PiP: '+['Entrada B','Entrada A','Feedback'][P.pipsrc];$('#bmir').textContent='Espelho: '+['Off','Esq→Dir','Dir→Esq','Cima→Baixo','Baixo→Cima','Quadrantes'][P.fxmir]}
 function sync(){let rf=false;try{rf=!!CFG.res}catch(e){}document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',!!P[b.dataset.t]&&!(b.dataset.t==='r43'&&rf)));labels()}
 document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const k=b.dataset.t;if(k==='r43'&&CFG.res){CFG.res=null;saveCfg();P.r43=1;const rp=$('#respre');if(rp)rp.value='auto'}else P[k]=P[k]?0:1;sync();if(k==='r43'&&useCam)startCam()});
 const SHAPES=['Seno','Triângulo','Serra','Quadrada','Aleatório','Serra invertida','Pulso 25%','Pulso 10%','Aleatório suave','Exponencial','Quique','Escada'];
@@ -935,14 +967,14 @@ function fillList(sel){
   if(sel)l.value=sel;
 }
 function apply(o){
-  o=migraCanais(migraRetorno(migrate(o)));
+  o=migraEntradas(migraCanais(migraRetorno(migrate(o))));
   const full=Object.assign(JSON.parse(JSON.stringify(DEF)),o);
   [['crad','cglassc'],['ilace','ilaceon']].forEach(([v,f])=>{if(o[f]===undefined)full[f]=o[v]>0?1:0});
   LFS.length=0;
   KEYS.forEach(k=>{if(SL[k])setSlider(k,full[k],'temp');else P[k]=full[k]});
   P.lfo=(Array.isArray(full.lfo)?full.lfo:DEF.lfo).slice(0,12).map(x=>Object.assign({},LFN,x));
   P.aud=[0,1,2].map(i=>Object.assign({},DEF.aud[i],full.aud[i]||{d:0}));
-  ['A','B','C','D'].forEach((c,i)=>{const k='src'+c,v=P[k];if((v>=3&&v<5&&!media[v-3].ready)||v===5||v>10||v<0)P[k]=[10,1,2,7][i]});
+  patch(P);
   sync();setSwatch();syncLfo();syncAud();
 }
 $('#pload').onclick=()=>{
@@ -1005,9 +1037,18 @@ function migraRetorno(o){
   const A=typeof o.srcA==='number'?o.srcA:1,B=typeof o.srcB==='number'?o.srcB:2;
   return Object.assign({},o,{srcA:m>.5?B:A,srcB:9,oscmix:Math.max(0,Math.min(.98,g)),fbmode:0});
 }
+function migraEntradas(o){
+  if(!o||o.in1!==undefined||o.srcA===undefined)return o;
+  const r=Object.assign({},o,{in3:0,in4:0,busA:1,busB:2,kin:0,aim:0}),key=(k,n)=>k==='pal'?k+n:k+(n>1?n:'');
+  [o.srcA,o.srcB,o.lvC>0?o.srcC:null].forEach((id,i)=>{if(id==null)return;const n=i+1;
+    r['in'+n]={0:1,10:1,1:2,2:2,3:3,4:4,6:5,7:6,8:7,9:8}[id]||0;if(id===0)r.aim=1;if(n===3)r.kin=3;
+    if(id===1||id===2){['osc','oscfreq','oscspd','oscrot','oscspin','pal','oscch','oscchs','oscchw'].forEach(k=>{const v=o[key(k,id)];if(v!==undefined)r[key(k,n)]=v});
+      ['a','b'].forEach(c=>{if(o['o'+id+c])r['o'+n+c]=o['o'+id+c]})}});
+  return r;
+}
 function cleanPreset(o){
   if(!o||typeof o!=='object')return null;
-  o=migraCanais(migraRetorno(migrate(o)));
+  o=migraEntradas(migraCanais(migraRetorno(migrate(o))));
   const r={},num=x=>typeof x==='number'&&Number.isFinite(x);
   KEYS.forEach(k=>{
     const v=o[k];
@@ -1301,10 +1342,15 @@ vec3 tvS(vec2 q){
   f=hs(f,hue);
   return satf(f)*decay;
 }
+uniform float osc3,oscfreq3,oscspd3,oscrot3,oscspin3,oscch3,oscchs3,oscchw3,pal3,osc4,oscfreq4,oscspd4,oscrot4,oscspin4,oscch4,oscchs4,oscchw4,pal4;uniform vec3 o3a,o3b,o4a,o4b;
+vec3 oscN(vec2 q,float n){float o=osc,f=oscfreq,sp=oscspd,r=oscrot,w=oscspin,pl=pal1,ph=0.;vec3 a=o1a,b=o1b,ch=vec3(oscch,oscchs,oscchw);
+  if(n>3.5){o=osc4;f=oscfreq4;sp=oscspd4;r=oscrot4;w=oscspin4;pl=pal4;a=o4a;b=o4b;ph=4.6;ch=vec3(oscch4,oscchs4,oscchw4);}else if(n>2.5){o=osc3;f=oscfreq3;sp=oscspd3;r=oscrot3;w=oscspin3;pl=pal3;a=o3a;b=o3b;ph=1.5;ch=vec3(oscch3,oscchs3,oscchw3);}else if(n>1.5){o=osc2;f=oscfreq2;sp=oscspd2;r=oscrot2;w=oscspin2;pl=pal2;a=o2a;b=o2b;ph=3.1;ch=vec3(oscch2,oscchs2,oscchw2);}
+  return oscg(q,o,f,sp,r,w,pl,a,b,ph,ch);}
 vec3 getSrc(float id,vec2 q){
+  if(id>12.5)return vec3(0.);
+  if(id>10.5)return oscN(q,id-8.);
   if(id<.5){vec2 cu=(q-.5)*cs+.5;if(mir>.5)cu.x=1.-cu.x;return texture2D(cam,cu).rgb;}
-  if(id<1.5)return oscg(q,osc,oscfreq,oscspd,oscrot,oscspin,pal1,o1a,o1b,0.,vec3(oscch,oscchs,oscchw));
-  if(id<2.5)return oscg(q,osc2,oscfreq2,oscspd2,oscrot2,oscspin2,pal2,o2a,o2b,3.1,vec3(oscch2,oscchs2,oscchw2));
+  if(id<2.5)return oscN(q,id<1.5?1.:2.);
   if(id<3.5)return nativeS(media,q,ms,mo1);
   if(id<4.5)return nativeS(media2,q,ms2,mo2);
   if(id<6.5)return noiseSrc(q);
@@ -1352,7 +1398,7 @@ vec3 toL(vec3 c){return llin>.5?pow(max(c,0.),vec3(2.2)):c;}
 vec3 toG(vec3 c){return llin>.5?pow(max(c,0.),vec3(1./2.2)):c;}
 vec3 lmix(vec3 a,vec3 b,float x){return toG(mix(toL(a),toL(b),x));}
 uniform float despill,kbw;
-float ckmask(vec2 q){return smoothstep(ctol,ctol+.08,length((YIQ*getSrc(srcA,q)).yz-(YIQ*ckey).yz));}
+float ckmask(vec2 q){return smoothstep(ctol,ctol+.08,length((YIQ*getSrc(srcC,q)).yz-(YIQ*ckey).yz));}
 vec3 mixM(vec3 a,vec3 b,float m,float md){
   if(md<.5)return lmix(a,b,m);
   vec3 A=toL(a)*min(1.,2.-2.*m),B=toL(b)*min(1.,2.*m);
@@ -1371,11 +1417,6 @@ void main(){
   vec3 k=getSrc(srcA,q);
   vec3 o=vec3(0.);
   if(oscmix>0.||chroma>.5||swap>.5)o=getSrc(srcB,q);
-  if(chroma>.5){float dd=length((YIQ*k).yz-(YIQ*ckey).yz);vec3 fy=YIQ*k;vec2 kd=(YIQ*ckey).yz;kd/=max(length(kd),1e-4);
-    fy.yz-=kd*max(dot(fy.yz,kd),0.)*despill;
-    float mk=smoothstep(ctol,ctol+.08,dd);
-    if(kbw>0.){float sg=.00356/kbw,ws=0.,ac=0.;for(int i=-3;i<=3;i++){float w=exp(-.36*float(i*i));ac+=w*ckmask(q+vec2(float(i)*.85*sg,0.));ws+=w;}mk=ac/ws;}
-    k=lmix(o,clamp(RGB*fy,0.,1.),mk);}
   if(edge>0.){
     vec2 e=vec2(1.,ar)*1.5/960.;
     float p0=lm(q+e*vec2(-1.,-1.)),p1=lm(q+e*vec2(0.,-1.)),p2=lm(q+e*vec2(1.,-1.));
@@ -1395,7 +1436,11 @@ void main(){
   }
     if(key>0.){float g=smoothstep(key-.05,key+.05,luma(o));if(kinv>.5)g=1.-g;m*=g;}
   vec3 sc=mixM(k,o,m,mixmode);
-  if(lvC>0.)sc=layer(sc,getSrc(srcC,q),lvC,keyC,mdC);
+  if(lvC>0.&&srcC<12.5){vec3 c=getSrc(srcC,q);float mk=1.;
+    if(chroma>.5){vec3 fy=YIQ*c;vec2 kd=(YIQ*ckey).yz;mk=smoothstep(ctol,ctol+.08,length(fy.yz-kd));
+      if(kbw>0.){float sg=.00356/kbw,ws=0.,ac=0.;for(int i=-3;i<=3;i++){float g=exp(-.36*float(i*i));ac+=g*ckmask(q+vec2(float(i)*.85*sg,0.));ws+=g;}mk=ac/ws;}
+      kd/=max(length(kd),1e-4);fy.yz-=kd*max(dot(fy.yz,kd),0.)*despill;c=clamp(RGB*fy,0.,1.);}
+    sc=layer(sc,c,lvC*mk,keyC,mdC);}
   if(lvD>0.)sc=layer(sc,getSrc(srcD,q),lvD,keyD,mdD);
   vec3 outc=sc;
   if(pip>.5){
@@ -2194,7 +2239,7 @@ function rt(name,n){
   if(!T[name]){gl.activeTexture(gl.TEXTURE7);T[name]=n>1?Array.from({length:n},()=>mkRT()):mkRT()}
   return T[name];
 }
-let W=0,H=0,fbo=[],T=null,kci=0,hpUsed=0,hpBits=8,crtHP=0,hpWanted=-1,out=null,mixOut=null,mi=0,xi=0,ci=0,frameN=0,tt=0;
+let camOut=null,W=0,H=0,fbo=[],T=null,kci=0,hpUsed=0,hpBits=8,crtHP=0,hpWanted=-1,out=null,mixOut=null,mi=0,xi=0,ci=0,frameN=0,tt=0;
 function resize(){
   if(cfr)return;
   const r=Math.min(devicePixelRatio||1,1.5);
@@ -2252,7 +2297,7 @@ function resize(){
   }
   if(!hpUsed)build(gl.UNSIGNED_BYTE);
   {const hi=$('#hpinfo');if(hi)hi.textContent='Precisão atual: '+hpBits+' bits'+((CFG.hp&&!hpUsed)?' (este aparelho não aceita 16 nem 32 bits; o sinal usa dithering para compensar)':'')}
-  out=mixOut=T.A[1].t;mi=0;xi=0;ci=0;kci=0;
+  camOut=null;out=mixOut=T.A[1].t;mi=0;xi=0;ci=0;kci=0;
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,T.AV[0].t);
 }
 addEventListener('resize',resize);resize();
@@ -2894,7 +2939,7 @@ function modulate(dt){
   return E;
 }
 const LNK=['zoom','rot','ox','oy','cyaw','cpit','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
-const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','srcC','srcD','lvC','lvD','keyC','keyD','mdC','mdD','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
+const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','osc3','osc4','oscfreq3','oscfreq4','oscspd3','oscspd4','oscrot3','oscrot4','oscspin3','oscspin4','oscch3','oscch4','oscchs3','oscchs4','oscchw3','oscchw4','pal3','pal4','srcC','srcD','lvC','lvD','keyC','keyD','mdC','mdD','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia','mcblk','mcrow','mcbit','csmix','cserr','clkx','clks','clka','dchr','dbits'];
 const SGK=['bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
@@ -3020,6 +3065,7 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,cabo||camTex);gl.uniform1i(L(pf,'ret'),2);
   U(pf,'cs',lastCs[0],lastCs[1]);U(pf,'ckey',P.ckey[0],P.ckey[1],P.ckey[2]);
   U(pf,'o1a',P.o1a[0],P.o1a[1],P.o1a[2]);U(pf,'o1b',P.o1b[0],P.o1b[1],P.o1b[2]);U(pf,'o2a',P.o2a[0],P.o2a[1],P.o2a[2]);U(pf,'o2b',P.o2b[0],P.o2b[1],P.o2b[2]);
+  ['o3a','o3b','o4a','o4b'].forEach(k=>U(pf,k,P[k][0],P[k][1],P[k][2]));
   U(pf,'nzA',P.nzA[0],P.nzA[1],P.nzA[2]);U(pf,'nzB',P.nzB[0],P.nzB[1],P.nzB[2]);U(pf,'gA',P.gA[0],P.gA[1],P.gA[2]);U(pf,'gB',P.gB[0],P.gB[1],P.gB[2]);U(pf,'txbg',P.txB[0],P.txB[1],P.txB[2]);U(pf,'txasp',txtCv.width/txtCv.height);
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,txtTex);gl.uniform1i(L(pf,'txt'),6);
   U(pf,'t',t);U(pf,'ar',ca);U(pf,'fseed',Math.random());U(pf,'srconly',srcOnly?1:0);U(pf,'dith',(srcOnly||hpUsed)?0:1);
@@ -3038,7 +3084,7 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
 }
 function camChain(src,geo){
   const E=curE;
-    {const LN=rt('Ln',1);stage(pln,LN,src,null,()=>{U(pln,'ar',W/H);U(pln,'fseed',Math.random());LNK.forEach(k=>U(pln,k,k==='zoom'&&vcamOn()&&!geo&&P.crton&&!E.cyaw&&!E.cpit?1:(geo&&/^(lca|lsplit|lvig)/.test(k)?0:E[k])))},'Lente');src=LN.t}
+    {const LN=rt('Ln',1);stage(pln,LN,src,null,()=>{U(pln,'ar',W/H);U(pln,'fseed',Math.random());LNK.forEach(k=>U(pln,k,(geo&&/^(lca|lsplit|lvig)/.test(k)?0:E[k])))},'Lente');src=LN.t}
     if(E.fxblur>0||(P.camon&&!geo&&(E.camgain!==1||E.camwb!==0||E.camlag>0||E.cambloom>0||E.camsmear>0||E.camnoise>0||E.camagc>0||E.camknee<1||E.camdet>0||E.camdif>0||E.cambayer>0||E.camveil>0||E.shutx>0))){
       const KC=rt('Kc',2),kd=KC[kci];
       if(P.camon&&!geo&&E.camagc>0)avgPass(src,0);
@@ -3155,9 +3201,10 @@ $('#scnsave').onclick=()=>{scnArm=!scnArm;$('#scnsave').setAttribute('aria-press
 $('#scnzero').onclick=()=>scnApply({});
 let fbmVisto=null;
 function usaRet(){return emUso(9)}
-function mostraFb(){const i=!vcamOn(),k=''+i+usaRet();if(k===fbmVisto)return;fbmVisto=k;
-  $('#camoff').hidden=!i;$('#reBox').hidden=!usaRet();document.querySelector('[data-pane=cam]').classList.toggle('semcam',i);}
-function vcamOn(){return emUso(10)}
+function mostraFb(){}
+function vcamOn(){return !P.aim&&[1,2,3,4].some(n=>P['in'+n]===1)}
+function idDe(n,X){return [13,X.aim?0:10,[1,2,11,12][n-1],3,4,6,7,8,9][X['in'+n]|0]}
+function patch(X){X.srcA=idDe(X.busA,X);X.srcB=idDe(X.busB,X);X.srcC=X.kin>0?idDe(X.kin,X):13;X.rtap=2}
 // o botão fica apagado quando o feedback é interno (não há câmera)
 let fbPost=null,tapW=0,tapH=0; // fbPost: saída final do quadro anterior, para o retorno
 let syncLoss={t0:0,d:0};
@@ -3194,7 +3241,7 @@ function frame(ms){
   const dtSim=all?1/recFps:Math.min(Math.max((ms-lastMs)/1000,0),.1);lastMs=ms;
   simT+=dtSim;const t=simT;tt=t;frameN++;resize();
   lastDt=Math.min(.1,Math.max(.004,dtSim));
-  const E=modulate(dtSim);curE=lastE=E;
+  patch(P);const E=modulate(dtSim);patch(E);curE=lastE=E;
   mostraFb();contact(E,t,dtSim);organic(E,t,dtSim);burst(E);compTex=null;
   if(syncLoss.d>0){const a=1-(performance.now()-syncLoss.t0)/1000/syncLoss.d;if(a>0){E.sroll=1.6;E.shold=(E.shold||0)+.5*a;E.sjit=(E.sjit||0)+.5*a}else syncLoss.d=0}
   perTime(E);txlhNow=E.txlh;if(frameN%6===0)drawText();
@@ -3216,12 +3263,11 @@ function frame(ms){
     }
   });
   const hold=E.fxstill||(E.fxstrobe>1&&frameN%Math.round(E.fxstrobe)!==0);
-  if(vcamPrev!==vcamOn()){if(vcamPrev!==null&&mixOut)out=mixOut;vcamPrev=vcamOn()}
   if(!hold||!mixOut){
     if(tapW!==W||tapH!==H){fbPost=null;tapW=W;tapH=H}
     // feedback interno: o loop sai de um ponto do próprio mixer (sem câmera, sem lente, sem sensor)
     const volta=usaRet(); // a saída final do quadro anterior vira uma entrada
-    let feedSrc=out;cabo=null;const feed0=feedSrc;
+    let feedSrc=camOut||out;cabo=null;const feed0=feedSrc;
     const dly=Math.round(E.fdly),dly2=Math.round(E.fdly2||0),dmx=Math.max(dly,dly2);
     if(!dmx&&T.D){T.D.forEach(o=>{gl.deleteTexture(o.t);gl.deleteFramebuffer(o.f)});fbo=fbo.filter(o=>!T.D.includes(o));delete T.D}
     if(dmx>0){
@@ -3265,19 +3311,20 @@ function frame(ms){
     if(E.psag>0)avgPass(o,1);
     const BL=crtBlur(o,E);
     upAud(E.dfa>0);
-    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!BL.A)X.cbloom=0;if(!BL.S)X.cglsoft=0;if(!BL.H)X.cglhalo=0;bindBlur(BL);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(pcr,'aud'),7);if(!P.sg_glass){X.crad=0;X.cglassb=0;X.ccorner=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_scan)X.cscan=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers)X.ptau=0;if(!P.sg_ovs)X.covs=0;if(!P.cglassc)X.crad=0;if(!P.ilaceon)X.ilace=0;{const dg=Math.exp(-(performance.now()-degT)/900);if(dg>.02){X.cconv=(X.cconv||0)+dg*3*Math.abs(Math.sin(tt*18));X.cpure=Math.min(1,(X.cpure||0)+dg*.9);X.ctint=(X.ctint||0)+dg*.25*Math.sin(tt*25)}}if(vcamOn()&&!E.cyaw&&!E.cpit)X.cglassz*=E.zoom;CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',lastDt)},'CRT');
+    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!BL.A)X.cbloom=0;if(!BL.S)X.cglsoft=0;if(!BL.H)X.cglhalo=0;bindBlur(BL);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(pcr,'aud'),7);if(!P.sg_glass){X.crad=0;X.cglassb=0;X.ccorner=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_scan)X.cscan=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers)X.ptau=0;if(!P.sg_ovs)X.covs=0;if(!P.cglassc)X.crad=0;if(!P.ilaceon)X.ilace=0;{const dg=Math.exp(-(performance.now()-degT)/900);if(dg>.02){X.cconv=(X.cconv||0)+dg*3*Math.abs(Math.sin(tt*18));X.cpure=Math.min(1,(X.cpure||0)+dg*.9);X.ctint=(X.ctint||0)+dg*.25*Math.sin(tt*25)}}CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',lastDt)},'CRT');
     o=cd.t;ci=1-ci;
   }
-  if(vcamOn())o=camChain(o);
   out=o;
+  camOut=vcamOn()?camChain(o):null;
 
   qBegin('Saída');
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,W,H);
   gl.useProgram(pd);
-  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,out);gl.uniform1i(L(pd,'tex'),1);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,P.visor===2&&camOut?camOut:out);gl.uniform1i(L(pd,'tex'),1);
   U(pd,'res',W,H);U(pd,'t',t%100);U(pd,'dith',1);
   DSK.forEach(k=>U(pd,k,k==='rdens'?60:0));
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  if(P.visor===1&&camOut){gl.viewport(0,0,W>>2,H>>2);gl.bindTexture(gl.TEXTURE_2D,camOut);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
   qEnd();HUD.E=E;hudUpdate(ms);
   if(snapReq){snapReq=false;doSnap()}
   capture();requestAnimationFrame(frame);
@@ -3286,6 +3333,30 @@ requestAnimationFrame(frame);
 
 $('#fracchk').checked=!!FRAC;hzLabel();
 $('#fracchk').onchange=()=>{FRAC=$('#fracchk').checked?1:0;try{localStorage.setItem('mixer.frac',FRAC)}catch(e){}hzLabel()};
+// ---- painel da entrada selecionada: só os controles do aparelho plugado ----
+{let cur=1;const T=['Nada','Câmera','Oscilador','Mídia 1','Mídia 2','Ruído','Gradiente','Texto','Cabo de retorno'];
+T.forEach((n,i)=>$('#plug').add(new Option(n,i)));['A TV','A sala (webcam)'].forEach((n,i)=>$('#aim').add(new Option(n,i)));
+const pane=$('[data-pane=src]'),sec=t=>[...pane.children].find(e=>{const h=e.querySelector('h4.cfg');return h&&h.textContent.trim()===t});
+const S={cam:sec('Câmera'),osc:sec('Osciladores'),med:sec('Mídias'),nz:sec('Ruído'),gr:sec('Gradiente'),tx:sec('Texto')};
+const lens=document.createElement('div');lens.append(...$('[data-pane=cam]').children);pane.append(lens,$('#reBox'));
+for(const [k,t] of [['osc','Oscilador'],['med','Mídia']])if(S[k])S[k].querySelector('h4').textContent=t;
+for(const n of [3,4]){const b=$('#bosc'+n),pl=$('#pal'+n);b.innerHTML=$('#bosc').innerHTML;pl.innerHTML=$('#pal1').innerHTML;
+  b.onchange=()=>P['osc'+n]=+b.value;pl.onchange=()=>P['pal'+n]=+pl.value}
+const show=(e,v)=>{if(e)e.style.display=v?'':'none'};
+window.painel=()=>{const t=P['in'+cur];$('#plug').value=t;$('#aim').value=P.aim;
+  $('#visor').textContent='Visor: '+['desligado','no canto','tela cheia'][P.visor|0];
+  show($('#camrow'),t===1);show(S.cam,t===1&&P.aim);show(lens,t===1&&!P.aim);show(S.osc,t===2);show(S.med,t===3||t===4);
+  show(S.nz,t===5);show(S.gr,t===6);show(S.tx,t===7);show($('#reBox'),t===8);$('#reBox').hidden=false;
+  [1,2,3,4].forEach(n=>show($('#g_osc'+n).parentElement,n===cur));[1,2].forEach(n=>show($('#g_med'+n).parentElement,t===n+2));
+  for(const n of [3,4]){$('#bosc'+n).value=P['osc'+n];$('#pal'+n).value=P['pal'+n]}
+  document.querySelectorAll('[data-in]').forEach(b=>{const n=+b.dataset.in;b.textContent=n+' '+T[P['in'+n]];b.setAttribute('aria-pressed',n===cur)});
+  document.querySelectorAll('[data-bus]').forEach(b=>b.setAttribute('aria-pressed',P[b.dataset.bus]===+b.dataset.n))};
+document.querySelectorAll('[data-in]').forEach(b=>b.onclick=()=>{cur=+b.dataset.in;painel()});
+document.querySelectorAll('[data-bus]').forEach(b=>b.onclick=()=>{const k=b.dataset.bus;P[k]=+b.dataset.n;if(k==='kin'&&P.kin&&!P.lvC)setSlider('lvC',1,'temp');patch(P);painel()});
+$('#plug').onchange=()=>{const t=+$('#plug').value;if(t===1)[1,2,3,4].forEach(n=>{if(P['in'+n]===1)P['in'+n]=0});P['in'+cur]=t;patch(P);painel();srcPicked(idDe(cur,P))};
+$('#aim').onchange=()=>{P.aim=+$('#aim').value;painel()};
+$('#visor').onclick=()=>{P.visor=(P.visor+1)%3;painel()};
+patch(P);painel()}
 </script>
 </body>
 </html>
