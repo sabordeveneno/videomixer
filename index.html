@@ -100,19 +100,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
 .hint{font-size:11px;margin-bottom:6px}
 .sec{padding:0 8px 6px;margin-bottom:6px}.sec>h4.cfg{margin:6px 0 4px}
 </style>
-<style>
-:root{--bg:#141414;--panel:#1b1b1b;--btn:#2b2b2b;--line:#333;--acc:#e07a5f}
-body,button,select,input{font-family:system-ui,-apple-system,sans-serif}
-h4.cfg{text-transform:none!important;letter-spacing:0!important;font-size:15px!important;font-weight:600;border:0!important;color:var(--fg)}
-.sec{border:0!important;background:var(--panel);padding:8px 14px 12px!important}
-button{border-color:transparent!important}
-select{border-color:transparent!important}
-.tabs{gap:4px;border-bottom:0!important}
-.tabs button{border:0!important}
-button[data-key]::after{display:none!important}
-.star{opacity:.25}.star:hover,.star.on,.star[aria-pressed=true]{opacity:1}
-.tabs button[aria-selected=true]{background:var(--acc)!important;color:#fff!important}
-</style></head>
+</head>
 <body>
 <div id="app">
   <div id="stage">
@@ -130,18 +118,18 @@ button[data-key]::after{display:none!important}
     </div>
     <div class="tabs" role="tablist">
       <button role="tab" data-tab="presets">Presets</button>
-      <button role="tab" data-tab="fav">Favoritos</button>
+      <button role="tab" data-tab="fav">Favs</button>
       <button role="tab" data-tab="src">Entradas</button>
       <button role="tab" data-tab="mixer">Mixers</button>
       <button role="tab" data-tab="sinal">Cabo</button>
       <button role="tab" data-tab="bend">Bend</button>
       <button role="tab" data-tab="crt">TV</button>
       <button role="tab" data-tab="cam" style="display:none">Cam</button>
-      <button role="tab" data-tab="pa">Imagem</button>
+      <button role="tab" data-tab="pa">Proc</button>
       <button role="tab" data-tab="saida">Saída</button>
       <button role="tab" data-tab="audio">Áudio</button>
-      <button role="tab" data-tab="lfo">Movimento</button>
-      <button role="tab" data-tab="config">Opções</button>
+      <button role="tab" data-tab="lfo">LFOs</button>
+      <button role="tab" data-tab="config">Config</button>
     </div>
     <div class="panes">
       <section data-pane="presets">
@@ -575,49 +563,41 @@ const defs=[
  ['fby1','Deslocar Y',-.25,.25,.001,0],
  ['fbz1','Zoom',.8,1.25,.001,1],
  ['fbr1','Girar',-.5,.5,.002,0],
- ['fbd1','Displacement (pelo outro canal)',-.2,.2,.001,0],
  ['gan2','Nível B',0,2,.01,1],
  ['fbx2','Deslocar X',-.25,.25,.001,0],
  ['fby2','Deslocar Y',-.25,.25,.001,0],
  ['fbz2','Zoom',.8,1.25,.001,1],
  ['fbr2','Girar',-.5,.5,.002,0],
- ['fbd2','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['gan3','Nível A',0,2,.01,1],
  ['fbx3','Deslocar X',-.25,.25,.001,0],
  ['fby3','Deslocar Y',-.25,.25,.001,0],
  ['fbz3','Zoom',.8,1.25,.001,1],
  ['fbr3','Girar',-.5,.5,.002,0],
- ['fbd3','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['gan4','Nível B',0,2,.01,1],
  ['fbx4','Deslocar X',-.25,.25,.001,0],
  ['fby4','Deslocar Y',-.25,.25,.001,0],
  ['fbz4','Zoom',.8,1.25,.001,1],
  ['fbr4','Girar',-.5,.5,.002,0],
- ['fbd4','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['gan5','Nível A',0,2,.01,1],
  ['fbx5','Deslocar X',-.25,.25,.001,0],
  ['fby5','Deslocar Y',-.25,.25,.001,0],
  ['fbz5','Zoom',.8,1.25,.001,1],
  ['fbr5','Girar',-.5,.5,.002,0],
- ['fbd5','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['gan6','Nível B',0,2,.01,1],
  ['fbx6','Deslocar X',-.25,.25,.001,0],
  ['fby6','Deslocar Y',-.25,.25,.001,0],
  ['fbz6','Zoom',.8,1.25,.001,1],
  ['fbr6','Girar',-.5,.5,.002,0],
- ['fbd6','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['gan7','Nível A',0,2,.01,1],
  ['fbx7','Deslocar X',-.25,.25,.001,0],
  ['fby7','Deslocar Y',-.25,.25,.001,0],
  ['fbz7','Zoom',.8,1.25,.001,1],
  ['fbr7','Girar',-.5,.5,.002,0],
- ['fbd7','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['gan8','Nível B',0,2,.01,1],
  ['fbx8','Deslocar X',-.25,.25,.001,0],
  ['fby8','Deslocar Y',-.25,.25,.001,0],
  ['fbz8','Zoom',.8,1.25,.001,1],
  ['fbr8','Girar',-.5,.5,.002,0],
- ['fbd8','Deslocar pelo brilho do outro',-.2,.2,.001,0],
  ['lvC','Nível do keyer',0,1,.01,0],
  ['keyC','Luma do keyer',0,1,.01,0],
  ['#','Transição'],
@@ -699,6 +679,8 @@ const defs=[
  ['dfy','Vertical',0,1,.01,0],
  ['dff','Frequência (Hz)',1,1000,.5,180],
  ['dfa','Microfone',0,1,.01,0],
+ ['yh','Sinal: horizontal',0,1,.01,0],
+ ['yv','Sinal: vertical',0,1,.01,0],
  ['#','Bend: PAL'],
  ['pdlg','Ganho',0,2,.01,1],
  ['pdlf','Fase (°)',-180,180,1,0],
@@ -820,7 +802,7 @@ const defs=[
  ['rdisp','Relevo RE',0,1,.01,.5],
  ['rdens','Linhas RE',20,90,1,60],
 ];
-const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,in1:2,in2:1,in3:11,in4:0,v5:1,busA:2,busB:1,kin:0,aim:0,visor:0,osc3:1,osc4:3,oscfreq3:4,oscfreq4:4,pal3:0,pal4:0,o3a:[0,0,0],o3b:[1,1,1],o4a:[0,0,0],o4b:[1,1,1],lvD:0,keyD:0,prog:1,bus2A:11,bus2B:1,swap2:0,llin2:0,kinv2:0,mix2:0,md2:0,wmode2:0,src2A:-1,src2B:-1,nmix:1,in5:12,in6:0,in7:13,in8:0,in9:0,in10:0,in11:0,in12:0,in13:0,in14:0,in15:0,in16:0,osc5:1,pal5:0,o5a:[0,0,0],o5b:[1,1,1],osc6:2,pal6:0,o6a:[0,0,0],o6b:[1,1,1],osc7:3,pal7:0,o7a:[0,0,0],o7b:[1,1,1],osc8:0,pal8:0,o8a:[0,0,0],o8b:[1,1,1],osc9:1,pal9:0,o9a:[0,0,0],o9b:[1,1,1],osc10:2,pal10:0,o10a:[0,0,0],o10b:[1,1,1],osc11:3,pal11:0,o11a:[0,0,0],o11b:[1,1,1],osc12:0,pal12:0,o12a:[0,0,0],o12b:[1,1,1],osc13:1,pal13:0,o13a:[0,0,0],o13b:[1,1,1],osc14:2,pal14:0,o14a:[0,0,0],o14b:[1,1,1],osc15:3,pal15:0,o15a:[0,0,0],o15b:[1,1,1],osc16:0,pal16:0,o16a:[0,0,0],o16b:[1,1,1],md3:0,wmode3:0,kinv3:0,llin3:0,swap3:0,bus3A:1,bus3B:2,md4:0,wmode4:0,kinv4:0,llin4:0,swap4:0,bus4A:1,bus4B:2,chroma2:0,chroma3:0,chroma4:0,mcblk:0,mcrow:0,mcbit:0,csmix:0,clkx:0,clks:0,clka:0,dchr:0,dbits:8,ctol:0.15,despill:0.8,kbw:0,srcA:10,srcB:1,srcC:1,srcD:7,mdC:0,mdD:0,rtap:2,rinv:0,rswap:0,osc2:2,mfit1:1,mfit2:1};
+const P={cscan:1,pscan:1,ptail:0.08,nyq:1,ghpol:0,cambayer:0,cglassc:1,ilaceon:0,csetup:0,ctvset:0,cwp:0,cprim:0,ckon:0,llin:0,bopen:0,sg_scan:1,mpix:1,covs:5,cdiag:20,cdist:100,cglassz:1,hz30:0,lin:1,mir:0,inv:0,sol:0,kinv:0,chroma:0,re:0,osc:0,wmode:0,ckey:[0,1,0],satm:0,fxneg:0,fxmono:0,fxstill:0,sigon:1,crton:1,camon:1,sstd:2,schain:2,sdec:1,senc:0,nres:0,cabt:0,fbmode:0,fldo:0,tpat:0,lens:0,lfoc:50,lap:4,sg_glass:1,sg_scan:1,sg_mask:1,sg_conv:1,sg_glow:1,sg_pers:1,sg_ovs:1,aalim:1,cserr:0,cmaskt:2,cedge:0,txal:1,gtype:0,gmir:0,nzA:[1,1,1],nzB:[0,0,0],gA:[1,1,1],gB:[0,0,0],txA:[1,1,1],txB:[0,0,0],dcanim:1,mixmode:1,pal1:0,pal2:0,o1a:[1,1,1],o1b:[0,0,0],o2a:[1,1,1],o2b:[0,0,0],pip:0,swap:0,pipsrc:0,fxmir:0,fxsepia:0,in1:2,in2:1,in3:11,in4:0,v5:1,busA:2,busB:1,kin:0,aim:0,visor:0,osc3:1,osc4:3,oscfreq3:4,oscfreq4:4,pal3:0,pal4:0,o3a:[0,0,0],o3b:[1,1,1],o4a:[0,0,0],o4b:[1,1,1],lvD:0,keyD:0,prog:1,bus2A:11,bus2B:1,swap2:0,llin2:0,kinv2:0,mix2:0,md2:0,wmode2:0,src2A:-1,src2B:-1,nmix:1,in5:12,in6:0,in7:13,in8:0,in9:0,in10:0,in11:0,in12:0,in13:0,in14:0,in15:0,in16:0,osc5:1,pal5:0,o5a:[0,0,0],o5b:[1,1,1],osc6:2,pal6:0,o6a:[0,0,0],o6b:[1,1,1],osc7:3,pal7:0,o7a:[0,0,0],o7b:[1,1,1],osc8:0,pal8:0,o8a:[0,0,0],o8b:[1,1,1],osc9:1,pal9:0,o9a:[0,0,0],o9b:[1,1,1],osc10:2,pal10:0,o10a:[0,0,0],o10b:[1,1,1],osc11:3,pal11:0,o11a:[0,0,0],o11b:[1,1,1],osc12:0,pal12:0,o12a:[0,0,0],o12b:[1,1,1],osc13:1,pal13:0,o13a:[0,0,0],o13b:[1,1,1],osc14:2,pal14:0,o14a:[0,0,0],o14b:[1,1,1],osc15:3,pal15:0,o15a:[0,0,0],o15b:[1,1,1],osc16:0,pal16:0,o16a:[0,0,0],o16b:[1,1,1],md3:0,wmode3:0,kinv3:0,llin3:0,swap3:0,bus3A:1,bus3B:2,md4:0,wmode4:0,kinv4:0,llin4:0,swap4:0,bus4A:1,bus4B:2,chroma2:0,chroma3:0,chroma4:0,mcblk:0,mcrow:0,mcbit:0,csmix:0,clkx:0,clks:0,clka:0,dchr:0,dbits:8,ctol:0.15,despill:0.8,kbw:0,ymix:1,srcA:10,srcB:1,srcC:1,srcD:7,mdC:0,mdD:0,rtap:2,rinv:0,rswap:0,osc2:2,mfit1:1,mfit2:1};
 const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
@@ -955,7 +937,7 @@ function makeKnob(w,id,inp){
 setInterval(()=>{for(const o of KNOBS)if(o.k.offsetParent)o.draw()},100);
 defs.forEach(d=>{
   if(d[0]==='#'){cur_head=d[1];cur_g=$('#g_'+HMAP[d[1]]);return}
-  const [id,name,min,max,step,v]=d;P[id]=v;DEFAULTS[id]=v;ORIG[id]={min,max,step};NAMES[id]=name;GRP[id]=cur_head;DEFMETA.push({id,name:name+sufixo(id),grp:cur_head,tab:({Fontes:'Mixers',Mix:'Mixers',Cam:'Mixers',NTSC:'Cabo',CRT:'TV',Proc:'Imagem',LFOs:'Movimento',Config:'Opções'})[TABOF[cur_head]]||TABOF[cur_head]||''});
+  const [id,name,min,max,step,v]=d;P[id]=v;DEFAULTS[id]=v;ORIG[id]={min,max,step};NAMES[id]=name;GRP[id]=cur_head;DEFMETA.push({id,name:name+sufixo(id),grp:cur_head,tab:({Fontes:'Mixers',Mix:'Mixers',Cam:'Mixers',NTSC:'Cabo',CRT:'TV'})[TABOF[cur_head]]||TABOF[cur_head]||''});
   const w=document.createElement('div');
   w.innerHTML=`<label for="s_${id}">${name}<span></span></label><input id="s_${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;
   cur_g.appendChild(w);
@@ -2081,7 +2063,8 @@ void main(){
 const CRS=HEAD+COMMON+`
 uniform sampler2D tex,hist,avt;uniform vec2 res;uniform float dith;
 uniform float mpix,cgtg,cgtc,cmaskp,cglsoft,cglhalo,lin,psag,vsag,hoff,voff,phum,crad,cdist,cdiag,cpitch,aalim,cglassz,cglassb,ccorner,ptau,pscan,covs,fdt,t,sroll,shold,sjit,slum,clampd,cmask,cmaskj,cmaskr,cmaskt,fld,cbri,ccon,csat,ctint,csharp,cgam,ctemp,cwp,cprim,ctvset,cpin,cyk,cbow,cfoc,cdome,csetup,cscan,clines,cbloom,cbsize,ilace,cconv,cpure,chs;
-uniform sampler2D bA,bB,bS,bH,aud;uniform float bq,ptail,dfx,dfy,dff,dfa,dfs;
+uniform sampler2D bA,bB,bS,bH,aud;uniform sampler2D ysrc;uniform float yh,yv;
+uniform float bq,ptail,dfx,dfy,dff,dfa,dfs;
 vec3 bdec(vec3 s){return bq>.5?s*s:s;}
 // sRGB exato (trecho linear + expoente 2,4) em vez de 2,2
 vec3 s2l(vec3 s){vec3 a=clamp(s,0.,1.);return mix(a/12.92,pow((a+.055)/1.055,vec3(2.4)),step(.04045,a));}
@@ -2109,6 +2092,9 @@ void main(){
   vec2 uv=gs;
   uv=(uv-.5)/(1.-covs*.01)+.5;
   float dfm=1.;
+  if(yh>0.||yv>0.){ // sinal de um mixer na bobina: o brilho médio de cada linha a empurra
+    float g=0.;for(int i=0;i<4;i++)g+=dot(texture2D(ysrc,vec2(.125+.25*float(i),uv.y)).rgb,vec3(.299,.587,.114));
+    g=g*.25-.25;uv.x+=yh*.3*g;uv.y+=yv*.12*g;}
   if(dfx>0.||dfy>0.||dfa>0.||dfs>0.){
     // a bobina move o raster inteiro (imagem e scanlines); o tempo do feixe cresce de cima para baixo
     float ph=6.28318*(fract(t*dff)+dff*(1.-uv.y)/59.94);
@@ -2427,7 +2413,6 @@ const MFB=(FB.slice(0,CUT1)+'uniform sampler2D iA,iB,iC,iM,iN;'+FB.slice(FB.inde
 const MXFB=MFB.slice(0,MFB.indexOf('void main(){'))+`uniform float dess,nivA,nivB,dspA,dspB,rotA,rotB;uniform vec3 posA,posB;
 vec3 tx(sampler2D s,sampler2D o,vec2 p,vec3 x,float r,float d,float g){
   vec2 c=(p-.5)*vec2(ar,1.);c=mat2(cos(r),-sin(r),sin(r),cos(r))*c/x.z;vec2 q=c/vec2(ar,1.)+.5-x.xy;
-  if(d!=0.)q.x-=d*dot(texture2D(o,p).rgb,vec3(.299,.587,.114));
   return (q.x<0.||q.x>1.||q.y<0.||q.y>1.)?vec3(0.):texture2D(s,q).rgb*g;}
 vec3 sujo(float f){
   float ln=floor(v.y*240.),wob=dess*f*(1.-f)*4.*(.012*sin(ln*.13+t*7.)+.004*sin(ln*1.7+t*31.));
@@ -3324,8 +3309,8 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
   const val=(m,s)=>{const k=(m-1)*2+s,v=E['in'+k]|0;return v>10?(v-10<=n?Ms[v-11][v-10<m?mxk:mxk^1].t:fonte(0)):fonte(k)};
   for(let m=1;m<=n;m++){const x=m>1?m:'',o={ar:W/H,t,satm:E.satm,ckey:P.ckey,ctol:E.ctol,despill:E.despill,dess:E['dess'+m],oscmix:E[m>1?'mix'+m:'oscmix'],mixmode:E[m>1?'md'+m:'mixmode']};
     for(const k of ['wmode','wrot','wsoft','wspin','key','kinv','llin','swap','chroma'])o[k]=E[k+x];
-    for(const [L2,k] of [['A',2*m-1],['B',2*m]]){const fb=E['in'+k]>0,g=(n,d)=>fb?E[n+k]:d;
-      o['niv'+L2]=E['gan'+k];o['pos'+L2]=[g('fbx',0),g('fby',0),g('fbz',1)];o['rot'+L2]=g('fbr',0);o['dsp'+L2]=g('fbd',0)}
+    for(const [L2,k] of [['A',2*m-1],['B',2*m]]){const fb=E['in'+k]>10,g=(n,d)=>fb?E[n+k]:d;
+      o['niv'+L2]=E['gan'+k];o['pos'+L2]=[g('fbx',0),g('fby',0),g('fbz',1)];o['rot'+L2]=g('fbr',0);o['dsp'+L2]=0}
     mixPass(Ms[m-1][mxk],val(m,1),val(m,2),o)}
   const preto=fonte(0);
   passFB(pf,dstF,E,feedSrc,t,[Ms[Math.min(E.prog,n)-1][mxk].t,val(Math.min(E.prog,n),2),preto,preto,preto],{oscmix:0,swap:0,key:0,wmode:0,mixmode:0,mix2:0,src2A:-1,chroma:0,lvC:0});
@@ -3416,7 +3401,7 @@ function contact(E,time,dt){
   const g=ORG.c,vivo=g>.5;
   if(vivo!==ORG.on){ORG.on=vivo;if(E.bsv>0||E.bsa>0||E.pwr>0||E.bfb||E.bgnd>0||E.bclp>0)kick(.35)}
   E.cg=g;
-  for(const k of ['bgnd','bclp','bxf','bxj','bsv','bsa','bsx','dfx','dfy','dfa','pdlf','pwr'])E[k]*=g;
+  for(const k of ['bgnd','bclp','bxf','bxj','bsv','bsa','bsx','dfx','dfy','dfa','yh','yv','pdlf','pwr'])E[k]*=g;
   E.pdlg=1+(E.pdlg-1)*g;if(g===0)E.bfb=0;
 }
 // o burst é uma senoide na frequência da subportadora: calcula o que o bend faz com ganho e fase dele
@@ -3589,7 +3574,7 @@ function frame(ms){
     if(E.psag>0)avgPass(o,1);
     const BL=crtBlur(o,E);
     upAud(E.dfa>0);
-    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!BL.A)X.cbloom=0;if(!BL.S)X.cglsoft=0;if(!BL.H)X.cglhalo=0;bindBlur(BL);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(pcr,'aud'),7);if(!P.sg_glass){X.crad=0;X.cglassb=0;X.ccorner=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_scan)X.cscan=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers)X.ptau=0;if(!P.sg_ovs)X.covs=0;if(!P.cglassc)X.crad=0;if(!P.ilaceon)X.ilace=0;{const dg=Math.exp(-(performance.now()-degT)/900);if(dg>.02){X.cconv=(X.cconv||0)+dg*3*Math.abs(Math.sin(tt*18));X.cpure=Math.min(1,(X.cpure||0)+dg*.9);X.ctint=(X.ctint||0)+dg*.25*Math.sin(tt*25)}}CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',lastDt)},'CRT');
+    stage(pcr,cd,o,CC[1-ci].t,()=>{const X=Object.assign({},E);if(!BL.A)X.cbloom=0;if(!BL.S)X.cglsoft=0;if(!BL.H)X.cglhalo=0;bindBlur(BL);gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(pcr,'aud'),7);{const n=E.ymix|0,M=n>0&&n<=(E.nmix||1)&&T['M'+n];gl.activeTexture(gl.TEXTURE9);gl.bindTexture(gl.TEXTURE_2D,M?M[mxk].t:audTex);gl.uniform1i(L(pcr,'ysrc'),9);U(pcr,'yh',M?E.yh:0);U(pcr,'yv',M?E.yv:0);}if(!P.sg_glass){X.crad=0;X.cglassb=0;X.ccorner=0}if(!P.sg_mask)X.cmask=0;if(!P.sg_scan)X.cscan=0;if(!P.sg_conv)X.cconv=0;if(!P.sg_glow)X.cbloom=0;if(!P.sg_pers)X.ptau=0;if(!P.sg_ovs)X.covs=0;if(!P.cglassc)X.crad=0;if(!P.ilaceon)X.ilace=0;{const dg=Math.exp(-(performance.now()-degT)/900);if(dg>.02){X.cconv=(X.cconv||0)+dg*3*Math.abs(Math.sin(tt*18));X.cpure=Math.min(1,(X.cpure||0)+dg*.9);X.ctint=(X.ctint||0)+dg*.25*Math.sin(tt*25)}}CRK.forEach(k=>U(pcr,k,X[k]));U(pcr,'fdt',lastDt)},'CRT');
     o=cd.t;ci=1-ci;
   }
   out=o;
@@ -3645,17 +3630,18 @@ const blocos=[1,2,3,4].map(m=>{const x=m>1?m:'',md=m>1?'md'+m:'mixmode',mix=m>1?
     wipe,key,sujo)});
 const lados=[1,2].map(i=>{const b=btn('',()=>lado=i,()=>lado===i);marks.push(()=>b.textContent=(i>1?'B':'A')+' · '+nome(P['in'+(2*(mx-1)+i)]));return b});
 const vazio=el('p',{className:'hint'});
-const trans=[1,2,3,4,5,6,7,8].map(k=>{const g=el('div',{className:'grid'});for(const n of ['fbx','fby','fbz','fbr','fbd'])g.append(SL[n+k].inp.parentElement);return g});
-const retorno=sec('Posição e displacement',...trans);
+const trans=[1,2,3,4,5,6,7,8].map(k=>{const g=el('div',{className:'grid'});for(const n of ['fbx','fby','fbz','fbr'])g.append(SL[n+k].inp.parentElement);return g});
+const retorno=sec('Retorno interno',...trans);
 const camrow=row(btn('',()=>P.visor=(P.visor+1)%3));
 const visor=camrow.lastChild,ajuste=sec('Ajustes do que está plugado',row(...lados),camrow,vazio);
 mixer.prepend(barra,...blocos,ajuste,retorno,...Object.values(S).filter(Boolean),lens,cabo);
 for(let n=3;n<=16;n++){const b=$('#bosc'+n),pl=$('#pal'+n);b.innerHTML=$('#bosc').innerHTML;pl.innerHTML=$('#pal1').innerHTML;
   b.onchange=()=>P['osc'+n]=+b.value;pl.onchange=()=>P['pal'+n]=+pl.value}
+SL.yh.inp.parentElement.parentElement.before(row(sel('Sinal na bobina',[1,2,3,4].map(m=>['Mixer '+m,m]),()=>P.ymix,v=>P.ymix=v)));
 window.painel=()=>{mx=Math.min(mx,P.nmix);const k=cur(),t=P['in'+k]|0;marks.forEach(f=>f());blocos.forEach((b,i)=>show(b,i+1===mx));
   blocos[mx-1].querySelectorAll('option').forEach(o=>{if(o.value>10)o.disabled=o.value-10>P.nmix});
   visor.textContent='Visor: '+['desligado','no canto','tela cheia'][P.visor|0];
-  vazio.textContent='Nada plugado.';show(vazio,!t);show(retorno,t>0);trans.forEach((g,i)=>show(g,i+1===k));
+  vazio.textContent='Nada plugado.';show(vazio,!t);show(retorno,t>10);trans.forEach((g,i)=>show(g,i+1===k));
   show(camrow,t===1);show(S.cam,t===9);show(lens,t===1);show(S.osc,t===2);show(S.med,t===3||t===4);
   show(S.nz,t===5);show(S.gr,t===6);show(S.tx,t===7);show(cabo,t===8);cabo.hidden=false;
   for(let n=1;n<=16;n++){const c=$('#g_osc'+n).parentElement;c.style.gridColumn='1/-1';show(c,n===k)}[1,2].forEach(n=>show($('#g_med'+n).parentElement,t===n+2));
