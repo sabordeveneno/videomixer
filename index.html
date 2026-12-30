@@ -593,6 +593,8 @@ const defs=[
  ['npul','Pulsos de ruído',0,1,.01,0],
  ['njit','Jitter de base',0,1,.01,0],
  ['#','RF e fantasmas'],
+ ['gldf','Sem TBC: desvio da fonte B (Hz)',0,200,.5,0],
+ ['rfm','Ruído: AM 0 → FM 1',0,1,.01,0],
  ['ghost','Fantasma',0,1,.01,0],
  ['ghostd','Atraso (µs)',.1,8,.1,1.5],
  ['cabl','Cabo (m)',0,300,1,0],
@@ -1624,7 +1626,7 @@ void main(){
 // Sinal NTSC-M/PAL-B/G em unidades físicas: subportadora real, bandas em MHz, SNR em dB, atrasos em µs/ns
 const SGS=HEAD+COMMON+`
 uniform sampler2D tex;uniform vec2 res;
-uniform float stp,ns,fseq,ilaceon,fld;
+uniform float stp,ns,fseq,ilaceon,fld,rfm;
 uniform float dith;
 uniform float t,bwy,bwi,bwq,cdel,snr,clines,sube,subl,npul,ghost,ghostd,ckill,ckon,ghpol,ghost2,ghostp,nyq,sbeat,cdang,cdgy,sstd,schain,sdec,senc,njit,bpll,sdg,sdp,cabl,cabt,bxf,bxj;
 float nA,wl,wc,dph=0.;
@@ -1682,6 +1684,8 @@ float enc0(vec2 u,float ln){
 // o sinal composto satura em ~120 IRE (e -20 IRE embaixo): cores saturadas e brilhantes estouram e mudam de matiz
 // terminação: carga aberta dobra a tensão no receptor; terminação dupla (37,5 Ω) deixa 2/3
 float enc(vec2 u,float ln){return (cabt<.5?1.:(cabt<1.5?2.:.667))*clamp(enc0(u,ln),-.2,1.2);}
+// FM: o discriminador entrega ruído que cresce com a frequência (diferença de amostras vizinhas)
+float nrf(vec2 u,float ln){float a=nz(u,ln,0.);return rfm>0.?mix(a,(a-nz(u-vec2(1./580.,0.),ln,0.))*.7071,rfm):a;}
 float sig(vec2 u,float ln){
   u.x+=tbe(ln);float s=enc(u,ln);
   // eco por descasamento: ida e volta no cabo (v ≈ 198 m/µs)
@@ -1691,7 +1695,11 @@ float sig(vec2 u,float ln){
   if(ghostp>0.)s=(s+ghostp*.5*enc(u+vec2(1.6*ghostd/TA(),0.),ln))/(1.+ghostp*.5);
   if(nyq>0.&&schain>2.5)s+=nyq*.6*(enc(u+vec2(1.2/ns,0.),ln)-enc(u-vec2(1.2/ns,0.),ln));
   if(sbeat>0.&&schain>2.5)s+=sbeat*.04*sin(6.2832*(u.x*TA()*.92+ln*.37+fseq*.21));
-  return s+nA*nz(u,ln,0.);
+  s+=nA*nrf(u,ln);
+  // abaixo do limiar de FM aparecem estalos: riscos curtos brancos e pretos
+  if(rfm>0.&&snr<32.){vec2 c=vec2(floor(u.x*190.),ln)+floor(t*60.)*vec2(13.1,7.7);
+    if(h(c)<rfm*(32.-snr)*.0004)s=h(c+5.3)>.5?1.1:-.2;}
+  return s;
 }
 float S0(vec2 u){return de(texture2D(tex,u).r);}
 float aw(vec2 u){vec2 d=vec2(0.,(ilaceon>.5?2.:1.)*(sstd>.5?2.:1.)/clines),hh=vec2(.5/(FS()*TA()),0.);return smoothstep(.03,.12,abs(.5*(S0(u)+S0(u+hh))-.5*(S0(u+d)+S0(u+d+hh))));}
@@ -1949,7 +1957,7 @@ void main(){
     g=g*.25-.25;uv.x+=yh*.3*g;uv.y+=yv*.12*g;}
   if(dfx>0.||dfy>0.||dfa>0.||dfs>0.){
     // a bobina move o raster inteiro (imagem e scanlines); o tempo do feixe cresce de cima para baixo
-    float ph=6.28318*(fract(t*dff)+dff*(1.-uv.y)/59.94);
+    float ph=6.28318*(fract(t*dff)+dff*(1.-uv.y)*fdt);
     uv=(uv-.5)*(1.+dfs*.12)+.5; // alta tensão caindo: o raster encolhe
     uv.x+=dfx*.12*sin(ph)+dfa*.4*(texture2D(aud,vec2(1.-uv.y,.5)).r-.502);
     uv.y+=dfy*.05*sin(ph);
@@ -2108,7 +2116,7 @@ void main(){
 }`;
 const CAMS=HEAD+COMMON+`
 uniform sampler2D tex,hist,avt;uniform vec2 res;uniform float dith;
-uniform float camknee,camdet,camdif,cambayer,camveil;uniform float shutx,camhz,hz30,ptau;uniform float t,camgain,camwb,camlag,cambloom,camsmear,camnoise,fxblur,camagc,camagcs,lin;
+uniform float camknee,camdet,camdif,cambayer,camveil;uniform float shutx,camhz,hz30,ptau,tfr;uniform float t,camgain,camwb,camlag,cambloom,camsmear,camnoise,fxblur,camagc,camagcs,lin;
 float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 // gaussiana verdadeira: espiral de Vogel com raio de distribuição normal, rotação por pixel (sem ghosts em anel)
 vec3 gblur(vec2 uv,vec2 sg,float gm,float thr,float sd){
@@ -2149,11 +2157,9 @@ void main(){
   }
   if(camsmear>0.){
     vec3 sm=vec3(0.);
-    for(int i=1;i<=8;i++){
-      float k=float(i),w=1./(1.+k*.5);
-      sm+=w*(max(pow(texture2D(tex,v+vec2(0.,k*px.y*4.)).rgb,vec3(gk))-pow(.7,gk),0.)+max(pow(texture2D(tex,v-vec2(0.,k*px.y*4.)).rgb,vec3(gk))-pow(.7,gk),0.));
-    }
-    L+=sm*.12*camsmear;
+    for(int i=0;i<24;i++)
+      sm+=max(pow(texture2D(tex,vec2(v.x,(float(i)+.5)/24.)).rgb,vec3(gk))-pow(.7,gk),0.);
+    L+=sm/24.*.9*camsmear;
   }
   float agcg=1.;
   if(camagc>0.){
@@ -2169,7 +2175,7 @@ void main(){
   if(camdet>0.){vec3 bb=.5*(texture2D(tex,v-vec2(px.x*1.5,0.)).rgb+texture2D(tex,v+vec2(px.x*1.5,0.)).rgb);c+=camdet*(texture2D(tex,v).rgb-bb);}
   if(shutx>0.){
     // cada linha acende em ts=(1-y)*92% do quadro e decai com τ; a câmera integra a emissão numa janela de shutx ms, iniciada a cada 1/camhz
-    float Tf=hz30>.5?1./30.:1./60.,tau=max(ptau,.2)*.001,Te=shutx*.001,t0=floor(t*camhz)/camhz,ts=(1.-v.y)*.92*Tf;
+    float Tf=tfr,tau=max(ptau,.2)*.001,Te=shutx*.001,t0=floor(t*camhz)/camhz,ts=(1.-v.y)*.92*Tf;
     float u0=mod(t0-ts,Tf),den=1.-exp(-Tf/tau),b2=u0+Te-Tf;
     float ac=Tf*(exp(-u0/tau)-exp(-min(u0+Te,Tf)/tau))/den;
     if(b2>0.)ac+=Tf*(1.-exp(-min(b2,Tf)/tau))/den;
@@ -2219,7 +2225,7 @@ void main(){
   if(lvig>0.){
     vec2 vd=(q-.5-vec2(lvigx,lvigy)*.5)*vec2(ar,1.)*2.;
     float rc=length(vd)/length(vec2(ar,1.)),rb=max(abs(vd.x)/ar,abs(vd.y));
-    f*=1.-lvig*smoothstep(lvigr,lvigr+lvigs,mix(rc,rb,lvigf));
+    f*=pow(max(1.-lvig*smoothstep(lvigr,lvigr+lvigs,mix(rc,rb,lvigf)),0.),1./2.2);
   }
   if(u.x<0.||u.x>1.||u.y<0.||u.y>1.)f=vec3(0.);
   gl_FragColor=vec4(f,1.);
@@ -2263,7 +2269,7 @@ const CUT1=FB.indexOf('vec3 getSrc('),CUT2=FB.indexOf('float lm(vec2 p)');
 const SFB=FB.slice(0,CUT2)+'uniform float sid;void main(){gl_FragColor=vec4(getSrc(sid,v),1.);}';
 const MFB=(FB.slice(0,CUT1)+'uniform sampler2D iA,iB,iC,iM,iN;'+FB.slice(FB.indexOf('\n}',CUT1)+2))
   .replace(/getSrc\(src(A|B|C|D|2A|2B),((?:[^()]|\((?:[^()]|\([^()]*\))*\))*)\)/g,(m,k,q)=>'texture2D('+({A:'iA',B:'iB',C:'iC',D:'iC','2A':'iM','2B':'iN'})[k]+','+q+').rgb');
-const MXFB=MFB.slice(0,MFB.indexOf('void main(){'))+`uniform float dess,nivA,nivB,dspA,dspB,rotA,rotB;uniform vec3 posA,posB;
+const MXFB=MFB.slice(0,MFB.indexOf('void main(){'))+`uniform float gldf,dess,nivA,nivB,dspA,dspB,rotA,rotB;uniform vec3 posA,posB;
 vec3 tx(sampler2D s,sampler2D o,vec2 p,vec3 x,float r,float d,float g){
   vec2 c=(p-.5)*vec2(ar,1.);c=mat2(cos(r),-sin(r),sin(r),cos(r))*c/x.z;vec2 q=c/vec2(ar,1.)+.5-x.xy;
   return (q.x<0.||q.x>1.||q.y<0.||q.y>1.)?vec3(0.):texture2D(s,q).rgb*g;}
@@ -2279,7 +2285,12 @@ vec3 sujo(float f){
 }
 void main(){
   if(mixmode>3.5){gl_FragColor=vec4(sujo(swap>.5?1.-oscmix:oscmix),1.);return;}
-  vec2 d=(v-.5)*vec2(ar,1.);vec3 a=tx(iA,iB,v,posA,rotA,dspA,nivA),b=tx(iB,iA,v,posB,rotB,dspB,nivB);
+  vec2 d=(v-.5)*vec2(ar,1.);vec3 a=tx(iA,iB,v,posA,rotA,dspA,nivA),b;
+  if(gldf>0.){
+    // sem TBC: a linha de B escorrega (mesmo erro do cristal) e a croma gira contra o burst de A
+    float tl=v.x+t*gldf/(3.579545*52.6),x=mod(tl,1.208),y=fract(v.y-floor(tl/1.208)/480.);
+    b=x>1.?vec3(0.):clamp(hs(tx(iB,iA,vec2(x,y),posB,rotB,dspB,nivB),6.28318*fract(t*gldf)),0.,1.);
+  }else b=tx(iB,iA,v,posB,rotB,dspB,nivB);
   if(swap>.5){vec3 x=a;a=b;b=x;}
   wm=wmode;float m=wm>.5?wipeM(oscmix,d):oscmix;
   if(key>0.){float g=smoothstep(key-.05,key+.05,dot(b,vec3(.299,.587,.114)));if(kinv>.5)g=1.-g;m*=g;}
@@ -2482,8 +2493,8 @@ function recMR(){
 const FPS=30;
 // taxa da simulação: 60/30 Hz exatos por padrão (mais simples na edição e no sync); fracionado NTSC é opcional
 let FRAC=0;try{FRAC=localStorage.getItem('mixer.frac')==='1'?1:0}catch(e){}
-function rate(){return P.hz30?(FRAC?30000/1001:30):(FRAC?60000/1001:60)}
-function hzLabel(){const b=document.querySelector('[data-t=hz30]');if(b)b.textContent=FRAC?'29,97 Hz':'30 Hz'}
+function rate(){if(P.sstd===1)return P.hz30?25:50;return P.hz30?(FRAC?30000/1001:30):(FRAC?60000/1001:60)}
+function hzLabel(){const b=document.querySelector('[data-t=hz30]');if(b)b.textContent=P.sstd===1?'25 Hz':FRAC?'29,97 Hz':'30 Hz'}
 let recFps=30;
 let vsrc=null,mbOut=null,mbTgt=null,wfile=null,rec0=0,nWrit=0,cfrTmr=null,swPref=false,cfrBad=false,cfrAll=0,simT=0,lastMs=0,recExt='.webm',recMime='video/webm',recErr=null;
 const inflight=new Set();
@@ -3019,7 +3030,7 @@ const LNK=['zoom','rot','ox','oy','cyaw','cpit','cedge','wobamt','wobfreq','wobs
 const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','despill','kbw','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','src2A','src2B','mix2','md2','wmode2','osc3','osc4','oscfreq3','oscfreq4','oscspd3','oscspd4','oscrot3','oscrot4','oscspin3','oscspin4','oscch3','oscch4','oscchs3','oscchs4','oscchw3','oscchw4','pal3','pal4','srcC','srcD','mdC','mdD','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode','chroma','ctol'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia'];
-const SGK=['bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
+const SGK=['rfm','bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
 const CAMK=['cambayer','camveil','camknee','camdet','camdif','camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','lin','shutx','camhz','hz30','ptau'];
 const CRK=['mpix','vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','cglassb','lin'];
 function perTime(E){
@@ -3140,7 +3151,7 @@ function drawFB(dstF,E,feedSrc,t,srcOnly){
       passFB(ps,r.f,E,feedSrc,t,id,fix);feitas[ch]=r.t}
     return feitas[ch]};
   const val=(m,s)=>{const k=(m-1)*2+s,v=E['in'+k]|0;return v>10?(v-10<=n?Ms[v-11][v-10<m?mxk:mxk^1].t:fonte(0)):fonte(k)};
-  for(let m=1;m<=n;m++){const x=m>1?m:'',o={ar:W/H,t,satm:E.satm,ckey:P.ckey,ctol:E.ctol,despill:E.despill,dess:E['dess'+m],oscmix:E[m>1?'mix'+m:'oscmix'],mixmode:E[m>1?'md'+m:'mixmode']};
+  for(let m=1;m<=n;m++){const x=m>1?m:'',o={ar:W/H,t,satm:E.satm,ckey:P.ckey,ctol:E.ctol,despill:E.despill,dess:E['dess'+m],gldf:E.gldf,oscmix:E[m>1?'mix'+m:'oscmix'],mixmode:E[m>1?'md'+m:'mixmode']};
     for(const k of ['wmode','wrot','wsoft','wspin','key','kinv','llin','swap'])o[k]=E[k+x];
     for(const [L2,k] of [['A',2*m-1],['B',2*m]]){const fb=E['in'+k]>10,g=(n,d)=>fb?E[n+k]:d;
       o['niv'+L2]=E['gan'+k];o['pos'+L2]=[g('fbx',0),g('fby',0),g('fbz',1)];o['rot'+L2]=g('fbr',0);o['dsp'+L2]=0}
@@ -3185,7 +3196,7 @@ function camChain(src,geo){
       if(P.camon&&!geo&&E.camagc>0)avgPass(src,0);
       const sens=P.camon&&!geo,split=sens&&E.cambayer>0&&(E.fxblur>0||E.camdif>0);
       if(split){const OP=rt('Op',1);stage(pcam,OP,src,src,()=>CAMK.forEach(k=>U(pcam,k,k==='fxblur'||k==='camdif'||k==='lin'?E[k]:(k==='camgain'||k==='camknee'?1:0))),'Óptica');src=OP.t}
-      stage(pcam,kd,src,KC[1-kci].t,()=>CAMK.forEach(k=>U(pcam,k,split&&(k==='fxblur'||k==='camdif')?0:(P.camon&&!geo)||k==='fxblur'||k==='lin'?E[k]:(k==='camgain'||k==='camknee'?1:0))),'Câmera');
+      stage(pcam,kd,src,KC[1-kci].t,()=>{CAMK.forEach(k=>U(pcam,k,split&&(k==='fxblur'||k==='camdif')?0:(P.camon&&!geo)||k==='fxblur'||k==='lin'?E[k]:(k==='camgain'||k==='camknee'?1:0)));U(pcam,'tfr',1/rate())},'Câmera');
       src=kd.t;kci=1-kci;
     }
       return src;
@@ -3330,7 +3341,7 @@ function frame(ms){
   if(!syncMedia(all,simT+1/recFps)){requestAnimationFrame(frame);return}
   const per=1000/(all?recFps:rate());nextMs=Math.max(nextMs+per,ms+per-4);
   const dtSim=all?1/recFps:Math.min(Math.max((ms-lastMs)/1000,0),.1);lastMs=ms;
-  simT+=dtSim;const t=simT;tt=t;frameN++;resize();
+  simT+=dtSim;const t=simT;tt=t;frameN++;if(frameN%30===0)hzLabel();resize();
   lastDt=Math.min(.1,Math.max(.004,dtSim));
   patch(P);const E=modulate(dtSim);patch(E);curE=lastE=E;
   contact(E,t,dtSim);organic(E,t,dtSim);burst(E);compTex=null;
