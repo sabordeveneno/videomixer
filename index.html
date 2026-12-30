@@ -19,15 +19,15 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit
 #ui.off{display:none}
 .bar{display:flex;gap:4px;padding:6px 8px 0}
 .bar button{flex:1;padding:2px 4px;min-height:26px}
-.tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:6px 8px 0;border-bottom:1px solid var(--line)}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr));padding:6px 8px 0;border-bottom:1px solid var(--line)}
 .tabs button{border:1px solid var(--line);border-bottom:0;border-radius:0;background:var(--btn);color:var(--mut);margin:0 -1px -1px 0;padding:2px 0;min-height:24px;font-size:11.5px;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--panel);color:var(--fg);border-top:2px solid var(--acc);padding-top:1px;border-bottom:1px solid var(--panel);position:relative}
 :root{--card:#2b2b2b}:root[data-theme=light]{--card:#f1f1f1}
 .sec{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:0 8px 6px;margin:0 0 6px;box-shadow:0 1px 0 rgba(0,0,0,.25)}
 .sec>h4.cfg{margin:6px 0 4px}.sec>h4.cfg.closed{margin-bottom:2px;border-bottom-color:transparent}
-.grid.kgrid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px 6px}
+.grid.kgrid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px 4px}
 .kn{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0}
-.kn .knob{width:46px;height:46px;touch-action:none;cursor:ns-resize;border-radius:50%;order:0;flex:none}
+.kn .knob{width:40px;height:40px;touch-action:none;cursor:ns-resize;border-radius:50%;order:0;flex:none}
 .kn .knob:focus-visible,.kn:focus-within .knob{outline:2px solid var(--acc);outline-offset:1px}
 .grid .kn label{order:1;display:flex;flex-direction:column;align-items:center;text-align:center;white-space:normal;overflow:visible;font-size:11px;line-height:1.15;width:100%}
 .grid .kn label span{margin:2px 0 0;float:none;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -48,7 +48,7 @@ label{display:block;color:var(--mut)}
 .grid label,.stack label{display:flex;align-items:center;white-space:nowrap;overflow:hidden}
 .grid label span,.stack label span{margin-left:auto;float:none}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;margin-bottom:8px}
-.col{min-width:0;display:flex;flex-direction:column;gap:3px}
+.col{min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;align-content:start}.col>:not(.sel){grid-column:1/-1}
 .stack{display:flex;flex-direction:column;gap:0}
 .col .sel{flex-direction:column;align-items:stretch;gap:2px}
 .col select,.col .row{width:100%;min-width:0;box-sizing:border-box}
@@ -117,10 +117,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
       <button role="tab" data-tab="sinal">Cabo</button>
       <button role="tab" data-tab="bend">Bend</button>
       <button role="tab" data-tab="crt">TV</button>
-      <button role="tab" data-tab="pa">Proc</button>
-      <button role="tab" data-tab="saida">Saída</button>
-      <button role="tab" data-tab="audio">Áudio</button>
-      <button role="tab" data-tab="lfo">LFOs</button>
+      <button role="tab" data-tab="lfo">Mod</button>
       <button role="tab" data-tab="config">Config</button>
     </div>
     <div class="panes">
@@ -135,93 +132,147 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <p class="hint" id="favhint">Marque ★ num parâmetro.</p>
         <div class="grid" id="g_fav"></div>
       </section>
-      <section data-pane="src">
-        <h4 class="cfg">Câmera</h4>
+      <section data-pane="mixer">
+        <div id="mixtop"></div>
+        <div class="row"><button id="bsat"></button></div>
+        <div id="mixsrc"></div>
+        <div class="sec" id="sCam">
+        <h4 class="cfg">Webcam</h4>
         <div class="row"><button id="cam">Ativar câmera</button><button id="flip">Virar</button><button data-t="mir" aria-pressed="false">Espelhar</button></div>
-        <h4 class="cfg">Osciladores</h4>
+        </div>
+        <div class="sec" id="sOsc">
+        <h4 class="cfg">Oscilador</h4>
         <div class="cols">
           <div class="col">
             <label class="sel">Forma <select id="bosc"></select></label>
             <label class="sel">Paleta <select id="pal1"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o1a"></label><label class="sel">B <input type="color" id="o1b"></label></div>
-            <div class="stack" id="g_osc1"></div>
+            <div class="grid kgrid" id="g_osc1"></div>
           </div>
           <div class="col">
             <label class="sel">Forma <select id="bosc2"></select></label>
             <label class="sel">Paleta <select id="pal2"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o2a"></label><label class="sel">B <input type="color" id="o2b"></label></div>
-            <div class="stack" id="g_osc2"></div>
+            <div class="grid kgrid" id="g_osc2"></div>
           </div><div class="col">
             <label class="sel">Forma <select id="bosc5"></select></label>
             <label class="sel">Paleta <select id="pal5"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o5a"></label><label class="sel">B <input type="color" id="o5b"></label></div>
-            <div class="stack" id="g_osc5"></div>
+            <div class="grid kgrid" id="g_osc5"></div>
           </div><div class="col">
             <label class="sel">Forma <select id="bosc6"></select></label>
             <label class="sel">Paleta <select id="pal6"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o6a"></label><label class="sel">B <input type="color" id="o6b"></label></div>
-            <div class="stack" id="g_osc6"></div>
+            <div class="grid kgrid" id="g_osc6"></div>
           </div><div class="col">
             <label class="sel">Forma <select id="bosc7"></select></label>
             <label class="sel">Paleta <select id="pal7"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o7a"></label><label class="sel">B <input type="color" id="o7b"></label></div>
-            <div class="stack" id="g_osc7"></div>
+            <div class="grid kgrid" id="g_osc7"></div>
           </div><div class="col">
             <label class="sel">Forma <select id="bosc8"></select></label>
             <label class="sel">Paleta <select id="pal8"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o8a"></label><label class="sel">B <input type="color" id="o8b"></label></div>
-            <div class="stack" id="g_osc8"></div>
+            <div class="grid kgrid" id="g_osc8"></div>
           </div>
           <div class="col">
             <label class="sel">Forma <select id="bosc3"></select></label>
             <label class="sel">Paleta <select id="pal3"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o3a"></label><label class="sel">B <input type="color" id="o3b"></label></div>
-            <div class="stack" id="g_osc3"></div>
+            <div class="grid kgrid" id="g_osc3"></div>
           </div>
           <div class="col">
             <label class="sel">Forma <select id="bosc4"></select></label>
             <label class="sel">Paleta <select id="pal4"></select></label>
             <div class="row"><label class="sel">A <input type="color" id="o4a"></label><label class="sel">B <input type="color" id="o4b"></label></div>
-            <div class="stack" id="g_osc4"></div>
+            <div class="grid kgrid" id="g_osc4"></div>
           </div>
         </div>
-        <h4 class="cfg">Mídias</h4>
+        </div>
+        <div class="sec" id="sMed">
+        <h4 class="cfg">Mídia</h4>
+        <div class="row"><label class="sel">Res. das mídias <select id="nres"></select></label></div>
         <div class="cols">
           <div class="col">
             <div class="row"><button id="bmedia1">Abrir 1</button><button id="bmr1">Reiniciar</button><button id="brm1" title="Remover mídia 1" aria-label="Remover mídia 1">✕</button></div>
             <label class="sel">Ajuste <select id="mfit1"></select></label>
-            <div class="stack" id="g_med1"></div>
+            <div class="grid kgrid" id="g_med1"></div>
           </div>
           <div class="col">
             <div class="row"><button id="bmedia2">Abrir 2</button><button id="bmr2">Reiniciar</button><button id="brm2" title="Remover mídia 2" aria-label="Remover mídia 2">✕</button></div>
             <label class="sel">Ajuste <select id="mfit2"></select></label>
-            <div class="stack" id="g_med2"></div>
+            <div class="grid kgrid" id="g_med2"></div>
           </div>
         </div>
         <input type="file" id="mfile1" accept="video/*,image/*,.webm,.mkv,.mp4,.mov" hidden><input type="file" id="mfile2" accept="video/*,image/*,.webm,.mkv,.mp4,.mov" hidden>
+        </div>
+        <div class="sec" id="sNz">
         <h4 class="cfg">Ruído</h4>
         <div class="row"><label class="sel">Cor A <input type="color" id="nzA"></label><label class="sel">Cor B <input type="color" id="nzB"></label></div>
         <div class="grid" id="g_nz"></div>
+        </div>
+        <div class="sec" id="sGr">
         <h4 class="cfg">Gradiente</h4>
         <div class="row"><label class="sel">Tipo <select id="gtype"></select></label><label class="sel">A <input type="color" id="gA"></label><label class="sel">B <input type="color" id="gB"></label><button data-t="gmir" aria-pressed="false">Espelhar</button></div>
         <div class="grid" id="g_gr"></div>
+        </div>
+        <div class="sec" id="sTx">
         <h4 class="cfg">Texto</h4>
         <div class="row"><textarea id="txt" rows="2" maxlength="200" placeholder="Texto (Enter quebra a linha)"></textarea></div>
         <div class="row"><label class="sel">Fonte <select id="txfont"></select></label><button id="bfont">Carregar fonte</button><input type="file" id="txfontfile" accept=".ttf,.otf,.woff,.woff2,font/*" hidden></div>
         <div class="row"><label class="sel">Alinhar <select id="txal"></select></label><label class="sel">Texto <input type="color" id="txA"></label><label class="sel">Fundo <input type="color" id="txB"></label></div>
         <div class="grid" id="g_tx"></div>
-      </section>
-      <section data-pane="mixer">
-        <div hidden><div class="grid" id="g_mix"></div><div class="grid" id="g_tr"></div><div class="grid" id="g_key"></div><button data-t="swap" aria-pressed="false">A⇄B</button></div>
+        </div>
+        <div id="lens">
+        <div class="sec">
+        <h4 class="cfg">Quadro</h4>
+        <div class="row"><label class="sel">Bordas <select id="cedge"></select></label></div>
+        <div class="grid" id="g_frame"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Lente</h4>
+        <div class="grid" id="g_lens"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Vinheta</h4>
+        <div class="grid" id="g_vig"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Sensor</h4>
+        <div class="row"><button data-t="camon" aria-pressed="false">Sensor ligado</button><button data-t="cambayer" aria-pressed="false">Bayer</button></div>
+        <div class="grid" id="g_sensor"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Curva</h4>
+        <div class="grid" id="g_scurve"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Óptica</h4>
+        <div class="grid" id="g_sopt"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Tempo</h4>
+        <div class="grid" id="g_stime"></div>
+        </div>
+        <div class="sec">
+        <h4 class="cfg">Tremor</h4>
+        <div class="grid" id="g_wob"></div>
+        </div>
+        <div class="sec"><h4 class="cfg">Ganho e cor</h4><div class="grid" id="g_pa"></div><div class="grid" id="g_dif"></div></div>
+        </div>
         <div id="reBox"><h4 class="cfg">Cabo de retorno</h4>
         <div class="row"><label class="sel">Canais <select id="rswap"></select></label><button data-t="rinv" aria-pressed="false">Inverter</button></div>
         <div class="grid" id="g_rein"></div></div>
-        <h4 class="cfg">PiP</h4>
+        <button data-t="swap" aria-pressed="false" hidden>A⇄B</button>
+        <h4 class="cfg dob">PiP</h4>
         <div class="row"><button data-t="pip" aria-pressed="false">PiP</button><button id="bpip"></button></div>
         <div class="grid" id="g_pip"></div>
-        <h4 class="cfg">Efeitos</h4>
+        <h4 class="cfg dob">Efeitos</h4>
         <div class="row"><button data-t="fxneg" aria-pressed="false">Nega</button><button data-t="fxmono" aria-pressed="false">Mono</button><button data-t="fxstill" aria-pressed="false">Still</button><button data-t="fxsepia" aria-pressed="false">Sépia</button><button id="bmir"></button></div>
         <div class="grid" id="g_fx"></div>
+        <h4 class="cfg dob">Efeitos de saída</h4>
+        <div class="row"><button data-t="re" aria-pressed="false">Rutt-Etra</button><button data-t="inv" aria-pressed="false">Inverter</button><button data-t="sol" aria-pressed="false">Solarizar</button></div>
+        <div class="grid" id="g_saida"></div>
       </section>
       <section data-pane="sinal">
         <div class="row"><button data-t="sigon" aria-pressed="false">Sinal</button><button data-t="dcanim" aria-pressed="false">Dot crawl</button><button data-t="ckon" aria-pressed="false">Killer</button><button data-t="ghpol" aria-pressed="false">Ghost inv.</button></div>
@@ -258,12 +309,14 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <h4 class="cfg">Sync</h4>
         <div class="grid" id="g_bsy"></div>
         <h4 class="cfg">Deflexão</h4>
+        <div class="row"><label class="sel">Sinal na bobina <select id="ymix"><option value="1">Mixer 1</option><option value="2">Mixer 2</option><option value="3">Mixer 3</option><option value="4">Mixer 4</option></select></label></div>
         <div class="grid" id="g_bdf"></div>
         <h4 class="cfg">Alimentação</h4>
         <div class="grid" id="g_bpw"></div>
         <p class="hint">Realimentação a Atraso PAL: só com Sinal ligado, em Composto/RF. Deflexão: CRT ligada.</p>
       </section>
       <section data-pane="crt">
+        <div class="row" id="prog"></div>
         <div class="row"><button data-t="crton" aria-pressed="false">CRT ligada</button><button data-t="hz30" aria-pressed="false">30 Hz</button><button id="degauss">Degauss</button></div>
         <div class="row"><label class="sel">Perfil <select id="dprof"></select></label><label class="sel">Teste <select id="tpat"></select></label><label class="sel">Campos <select id="fldo"></select></label></div>
         <p class="hint" id="dbadge"></p>
@@ -272,7 +325,6 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <p class="hint" id="thint"></p>
         <h4 class="cfg">TV</h4>
         <div class="row"><label class="sel">Linhas <select id="clsel"><option value="0">—</option><option value="240">240 (consoles/arcade)</option><option value="480">480 (NTSC / PAL-M)</option><option value="576">576 (PAL)</option></select></label><label class="sel">Máscara <select id="cmaskt"></select></label><label class="sel">Polegadas <select id="cdsel"><option value="0">—</option><option>9</option><option>13</option><option>14</option><option>20</option><option>21</option><option>25</option><option>27</option><option>32</option></select></label></div>
-        <div class="row"><label class="sel">Res. das mídias <select id="nres"></select></label></div>
         <div class="row"><button data-t="cglassc" aria-pressed="false">Curvo</button><button data-t="ilaceon" aria-pressed="false">Entrelaçado</button><button data-t="cwp" aria-pressed="false">9300 K</button><button data-t="cprim" aria-pressed="false">SMPTE-C</button></div>
         <div class="row"><button data-t="csetup" aria-pressed="false">Pedestal fonte</button><button data-t="ctvset" aria-pressed="false">Pedestal TV</button></div>
         <h4 class="cfg">Imagem</h4>
@@ -290,45 +342,14 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <h4 class="cfg">Aparelho</h4>
         <div class="grid" id="g_pow"></div>
       </section>
-      <section data-pane="cam">
-        <h4 class="cfg">Quadro</h4>
-        <div class="row"><label class="sel">Bordas <select id="cedge"></select></label></div>
-        <div class="grid" id="g_frame"></div>
-        <h4 class="cfg">Lente</h4>
-        <div class="grid" id="g_lens"></div>
-        <h4 class="cfg">Vinheta</h4>
-        <div class="grid" id="g_vig"></div>
-        <h4 class="cfg">Sensor</h4>
-        <div class="row"><button data-t="camon" aria-pressed="false">Sensor ligado</button><button data-t="cambayer" aria-pressed="false">Bayer</button></div>
-        <div class="grid" id="g_sensor"></div>
-        <h4 class="cfg">Curva</h4>
-        <div class="grid" id="g_scurve"></div>
-        <h4 class="cfg">Óptica</h4>
-        <div class="grid" id="g_sopt"></div>
-        <h4 class="cfg">Tempo</h4>
-        <div class="grid" id="g_stime"></div>
-        <h4 class="cfg">Tremor</h4>
-        <div class="grid" id="g_wob"></div>
-      </section>
-      <section data-pane="pa">
-        <p class="hint">Afeta a Câmera virtual. “Estouro” vale também para mixers e retorno.</p>
-        <h4 class="cfg">Ganho e cor</h4>
-        <div class="grid" id="g_pa"></div>
-        <h4 class="cfg">Difer.</h4>
-        <div class="grid" id="g_dif"></div>
-        <h4 class="cfg">Estouro</h4>
-        <div class="row"><button id="bsat"></button></div>
-      </section>
-      <section data-pane="saida">
-        <div class="row"><button data-t="re" aria-pressed="false">Rutt-Etra</button><button data-t="inv" aria-pressed="false">Inverter</button><button data-t="sol" aria-pressed="false">Solarizar</button></div>
-        <div class="grid" id="g_saida"></div>
-      </section>
-      <section data-pane="audio">
+      <section data-pane="lfo">
+        <h4 class="cfg">LFOs</h4>
+        <div class="grid" id="g_lfo"></div>
+        <h4 class="cfg">Áudio</h4>
         <div class="row"><button id="bmic">Ativar microfone</button></div>
         <div class="meters" aria-hidden="true"><div><i id="m_low"></i></div><div><i id="m_mid"></i></div><div><i id="m_high"></i></div><div><i id="m_vol"></i></div></div>
         <div class="grid" id="g_audio"></div>
       </section>
-      <section data-pane="lfo"><div class="grid" id="g_lfo"></div></section>
       <section data-pane="config">
         <h4 class="cfg">Aparência</h4>
         <div class="row"><label class="sel">Tema <select id="uitheme" class="cfgn"><option value="dark">Escuro</option><option value="light">Claro</option></select></label><label class="sel">Destaque <input type="color" id="uiacc"></label></div>
@@ -731,8 +752,9 @@ const SL={};
 const decN=s=>{if(!(s>0)||s>=1)return 0;const t=String(+s);if(t.indexOf('e')>=0)return Math.min(6,Math.max(0,Math.ceil(-Math.log10(s)-1e-9)));const i=t.indexOf('.');return i<0?0:Math.min(6,t.length-i-1)};
 const fmt=(v,s)=>(+v).toFixed(decN(s));
 const HMAP={'Re-entrada':'rein','Bend: deflexão':'bdf','Bend: PAL':'bpl','Bend: alimentação':'bpw','Bend: sync':'bsy','Bend: contato':'bco','Bend: retroalim.':'bfb','Bend: terra':'bgn','Bend: clamp':'bcl','Bend: cristal':'bxt','Vidro':'glass','Energia':'pow','Falhas':'fail','Sync':'sync','Osc 1':'osc1','Osc 2':'osc2','Osc 3':'osc3','Osc 4':'osc4','Osc 5':'osc5','Osc 6':'osc6','Osc 7':'osc7','Osc 8':'osc8','Osc 9':'osc9','Osc 10':'osc10','Osc 11':'osc11','Osc 12':'osc12','Osc 13':'osc13','Osc 14':'osc14','Osc 15':'osc15','Osc 16':'osc16','Mídia 1':'med1','Mídia 2':'med2','Ruído':'nz','Gradiente':'gr','Texto':'tx','Mistura':'mix','Transição':'tr','Chaves':'key','PiP':'pip','Efeitos':'fx','NTSC':'sinal','Composto':'scomp','Decodificador':'sdecod','Ruído e sync':'snz','RF e fantasmas':'srf','Imagem':'cimg','Feixe e fósforo':'cbeam','Máscara':'cmsk','Convergência e pureza':'cconv','Enquadr.':'frame','Lente':'lens','Vinheta':'vig','Sensor':'sensor','Curva e detalhe':'scurve','Óptica do sensor':'sopt','Tempo e obturador':'stime','Estab.':'wob','Ganho':'pa','Difer.':'dif','Áudio':'audio','Saída':'saida'};
-const TABOF={'Re-entrada':'Mix','Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Osc 3':'Fontes','Osc 4':'Fontes','Osc 5':'Fontes','Osc 6':'Fontes','Osc 7':'Fontes','Osc 8':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Proc','Difer.':'Proc','Áudio':'Áudio','Saída':'Saída'};
+const TABOF={'Re-entrada':'Mix','Bend: deflexão':'Bend','Bend: PAL':'Bend','Bend: alimentação':'Bend','Composto':'NTSC','Decodificador':'NTSC','Ruído e sync':'NTSC','RF e fantasmas':'NTSC','Imagem':'CRT','Feixe e fósforo':'CRT','Máscara':'CRT','Convergência e pureza':'CRT','Curva e detalhe':'CRT','Óptica do sensor':'Câmera','Tempo e obturador':'Câmera','Bend: sync':'Bend','Bend: contato':'Bend','Bend: retroalim.':'Bend','Bend: terra':'Bend','Bend: clamp':'Bend','Bend: cristal':'Bend','Vidro':'CRT','Energia':'CRT','Falhas':'Mix','Sync':'CRT','Osc 1':'Fontes','Osc 2':'Fontes','Osc 3':'Fontes','Osc 4':'Fontes','Osc 5':'Fontes','Osc 6':'Fontes','Osc 7':'Fontes','Osc 8':'Fontes','Mídia 1':'Fontes','Mídia 2':'Fontes','Ruído':'Fontes','Gradiente':'Fontes','Texto':'Fontes','Mistura':'Mix','Transição':'Mix','Chaves':'Mix','PiP':'Mix','Efeitos':'Mix','NTSC':'NTSC','CRT':'CRT','Enquadr.':'Câmera','Lente':'Câmera','Vinheta':'Câmera','Sensor':'Câmera','Estab.':'Câmera','Ganho':'Mixers','Difer.':'Mixers','Áudio':'Áudio','Saída':'Saída'};
 let cur_g;
+const avulsos=document.createElement('div'); // sliders que os blocos dos mixers posicionam
 const DEFAULTS={},ORIG={};
 let RNG={};
 try{RNG=JSON.parse(localStorage.getItem('mixer.ranges')||'null')||JSON.parse(JSON.stringify(DEFCFG.ranges))}catch(e){RNG=JSON.parse(JSON.stringify(DEFCFG.ranges))}
@@ -859,7 +881,7 @@ function makeKnob(w,id,inp){
 }
 setInterval(()=>{for(const o of KNOBS)if(o.k.offsetParent)o.draw()},100);
 defs.forEach(d=>{
-  if(d[0]==='#'){cur_head=d[1];cur_g=$('#g_'+HMAP[d[1]]);return}
+  if(d[0]==='#'){cur_head=d[1];cur_g=$('#g_'+HMAP[d[1]])||avulsos;return}
   const [id,name,min,max,step,v]=d;P[id]=v;DEFAULTS[id]=v;ORIG[id]={min,max,step};NAMES[id]=name;GRP[id]=cur_head;DEFMETA.push({id,name:name+sufixo(id),grp:cur_head,tab:({Fontes:'Mixers',Mix:'Mixers',Cam:'Mixers',NTSC:'Cabo',CRT:'TV'})[TABOF[cur_head]]||TABOF[cur_head]||''});
   const w=document.createElement('div');
   w.innerHTML=`<label for="s_${id}">${name}<span></span></label><input id="s_${id}" type="range" min="${min}" max="${max}" step="${step}" value="${v}">`;
@@ -1259,6 +1281,7 @@ document.querySelectorAll('h4.cfg').forEach(h=>{
   const tog=()=>{h.classList.toggle('closed');const c=h.classList.contains('closed');let n=h.nextElementSibling;while(n&&!n.matches('h4.cfg')){n.classList.toggle('fc',c);n=n.nextElementSibling}};
   h.onclick=tog;h.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tog()}};
 });
+[...document.querySelectorAll('#lens h4.cfg,h4.dob'),...[...document.querySelectorAll('[data-pane=crt] h4.cfg')].slice(2)].forEach(h=>h.click());
 const CUR={s:null,d:null};
 function putProf(v){for(const k in v){if(hasSL(k))setSlider(k,v[k],'temp');else P[k]=v[k]}if('sstd' in v){P.csetup=(P.sstd|0)===1?0:1;P.ctvset=P.csetup}[['crad','cglassc'],['ilace','ilaceon']].forEach(([a,b])=>{if(a in v)P[b]=v[a]>0?1:0});sync()}
 function badge(el,c){
@@ -3406,53 +3429,50 @@ const T=['Nada','Câmera virtual','Oscilador','Mídia 1','Mídia 2','Ruído','Gr
 const nome=v=>v>10?'Saída do Mixer '+(v-10):T[v|0];
 const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
 const row=(...k)=>el('div',{className:'row'},...k),show=(e,v)=>{if(e)e.style.display=v?'':'none'};
+const duo=(...k)=>{const d=row(...k);d.className='row sels';d.style.setProperty('--n',2);return d};
 const sec=(titulo,...k)=>{const body=el('div',{},...k),h=el('h4',{className:'cfg fold',textContent:titulo});h.onclick=()=>show(body,!h.classList.toggle('closed'));return el('div',{className:'sec'},h,body)};
 const up=()=>{patch(P);painel()};
 const btn=(txt,fn,on,vis)=>{const b=el('button',{type:'button',textContent:txt});b.onclick=()=>{fn();up()};marks.push(()=>{if(on)b.setAttribute('aria-pressed',!!on());if(vis)show(b,vis())});return b};
 const sel=(txt,opts,get,set)=>{const x=el('select');opts.forEach(([n,v])=>x.add(new Option(n,v)));x.onchange=()=>{set(+x.value);up()};marks.push(()=>x.value=get());return el('label',{className:'sel'},txt+' ',x)};
-const pane=$('[data-pane=src]'),mixer=$('[data-pane=mixer]');
-const old=(p,t)=>[...p.children].find(e=>{const h=e.querySelector('h4.cfg');return h&&h.textContent.trim()===t});
-const S={cam:old(pane,'Câmera'),osc:old(pane,'Osciladores'),med:old(pane,'Mídias'),nz:old(pane,'Ruído'),gr:old(pane,'Gradiente'),tx:old(pane,'Texto')};
-for(const [k,t] of [['osc','Oscilador'],['med','Mídia']])if(S[k])S[k].querySelector('h4').textContent=t;
-if(S.cam)S.cam.querySelector('h4').textContent='Webcam';
-const lens=el('div',{},...$('[data-pane=cam]').children),cabo=$('#reBox');
-const barra=row(...[1,2,3,4].map(m=>{const b=btn('',()=>mx=m,()=>mx===m,()=>m<=P.nmix);marks.push(()=>b.textContent='Mixer '+m+(P.prog===m?' · TV':''));return b}),
+const S={cam:$('#sCam'),osc:$('#sOsc'),med:$('#sMed'),nz:$('#sNz'),gr:$('#sGr'),tx:$('#sTx')},lens=$('#lens'),cabo=$('#reBox');
+const barra=row(...[1,2,3,4].map(m=>{const b=btn('',()=>mx=m,()=>mx===m,()=>m<=P.nmix);marks.push(()=>b.textContent='Mixer '+m+(P.prog===m&&P.nmix>1?' · TV':''));return b}),
   btn('+',()=>{const n=++P.nmix;P['in'+(2*n-1)]=9+n;P['mix'+n]=0;for(const q of ['md','swap','key'])P[q+n]=0;P.prog=mx=n},null,()=>P.nmix<4),
   btn('−',()=>{for(let k=1;k<=8;k++)if(P['in'+k]===10+P.nmix)P['in'+k]=0;P.nmix--;P.prog=Math.min(P.prog,P.nmix)},null,()=>P.nmix>1));
 const blocos=[1,2,3,4].map(m=>{const x=m>1?m:'',md=m>1?'md'+m:'mixmode',mix=m>1?'mix'+m:'oscmix';
   const plug=(l,i)=>{const k=2*(m-1)+i,opts=T.map((n,v)=>[n,v]).concat([1,2,3,4].map(j=>['Saída do Mixer '+j,10+j]));
     return sel(l,opts,()=>P['in'+k],v=>{if(mx===m)lado=i;P['in'+k]=v;patch(P);srcPicked(idDe(k,P));if([1,3,4,9].includes(v)||(v===2&&lastE&&lastE.oscdrift>0))syncCut()})};
-  const grade=(...ks)=>{const g=el('div',{className:'grid'});ks.forEach(k=>g.append(SL[k].inp.parentElement));return g};
+  const grade=(...ks)=>{const g=el('div',{className:'grid kgrid'});ks.forEach(k=>g.append(SL[k].inp.parentElement));return g};
   const fader=grade(mix);fader.firstChild.style.gridColumn='1/-1';
   const forma=sel('Forma',WIPE.map((n,i)=>[n,i]),()=>P['wmode'+x],v=>P['wmode'+x]=v);
-  const wipe=grade('wrot'+x,'wsoft'+x,'wspin'+x),key=grade('key'+x),inv=btn('Inverter key',()=>P['kinv'+x]=P['kinv'+x]?0:1,()=>P['kinv'+x]),sujo=grade('dess'+m);
+  const wipe=grade('wrot'+x,'wsoft'+x,'wspin'+x),key=SL['key'+x].inp.parentElement,inv=btn('Inverter key',()=>P['kinv'+x]=P['kinv'+x]?0:1,()=>P['kinv'+x]),sujo=grade('dess'+m);
   marks.push(()=>{const d=P[md]===4;show(forma,!d);show(wipe,!d&&P['wmode'+x]>0);show(key,!d);show(inv,!d);show(sujo,d)});
-  return sec('Mixer '+m,row(plug('A',1),plug('B',2)),grade('gan'+(2*m-1),'gan'+2*m),fader,
-    row(sel('Modo',['Crossfade','Aditivo','Máximo','Diferença','Sujo (composto)'].map((n,i)=>[n,i]),()=>P[md],v=>P[md]=v),forma),
-    row(btn('A⇄B',()=>{P['swap'+x]=P['swap'+x]?0:1;syncCut()},()=>P['swap'+x]),inv,btn('Mandar para a TV',()=>P.prog=m,()=>P.prog===m)),
-    wipe,key,sujo)});
+  return sec('Mixer '+m,row(plug('A',1),plug('B',2)),grade('gan'+(2*m-1),'key'+x,'gan'+2*m),fader,
+    duo(sel('Modo',['Crossfade','Aditivo','Máximo','Diferença','Sujo (composto)'].map((n,i)=>[n,i]),()=>P[md],v=>P[md]=v),forma),
+    row(btn('A⇄B',()=>{P['swap'+x]=P['swap'+x]?0:1;syncCut()},()=>P['swap'+x]),inv),
+    wipe,sujo)});
 const lados=[1,2].map(i=>{const b=btn('',()=>lado=i,()=>lado===i);marks.push(()=>b.textContent=(i>1?'B':'A')+' · '+nome(P['in'+(2*(mx-1)+i)]));return b});
 const vazio=el('p',{className:'hint'});
 const trans=[1,2,3,4,5,6,7,8].map(k=>{const g=el('div',{className:'grid'});for(const n of ['fbx','fby','fbz','fbr'])g.append(SL[n+k].inp.parentElement);return g});
 const retorno=sec('Retorno interno',...trans);
 const camrow=row(btn('',()=>P.visor=(P.visor+1)%3));
-const visor=camrow.lastChild,ajuste=sec('Ajustes do que está plugado',row(...lados),camrow,vazio);
-mixer.prepend(barra,...blocos,ajuste,retorno,...Object.values(S).filter(Boolean),lens,cabo);
+const visor=camrow.lastChild,ajuste=el('div',{},row(...lados),camrow,vazio);
+$('#mixtop').append(barra,...blocos);$('#mixsrc').append(ajuste,retorno);
+$('#prog').append(...[1,2,3,4].map(m=>btn('Mixer '+m+' na TV',()=>P.prog=m,()=>P.prog===m,()=>m<=P.nmix)));$('#prog').className='row btns';$('#prog').style.setProperty('--n',4);
 for(let n=3;n<=8;n++){const b=$('#bosc'+n),pl=$('#pal'+n);b.innerHTML=$('#bosc').innerHTML;pl.innerHTML=$('#pal1').innerHTML;
   b.onchange=()=>P['osc'+n]=+b.value;pl.onchange=()=>P['pal'+n]=+pl.value}
-SL.yh.inp.parentElement.parentElement.before(row(sel('Sinal na bobina',[1,2,3,4].map(m=>['Mixer '+m,m]),()=>P.ymix,v=>P.ymix=v)));
+$('#ymix').onchange=()=>{P.ymix=+$('#ymix').value;up()};
 window.painel=()=>{mx=Math.min(mx,P.nmix);const k=cur(),t=P['in'+k]|0;marks.forEach(f=>f());blocos.forEach((b,i)=>show(b,i+1===mx));
   blocos[mx-1].querySelectorAll('option').forEach(o=>{if(o.value>10)o.disabled=o.value-10>P.nmix});
   visor.textContent='Visor: '+['desligado','no canto','tela cheia'][P.visor|0];
   vazio.textContent='Nada plugado.';show(vazio,!t);show(retorno,t>10);trans.forEach((g,i)=>show(g,i+1===k));
   show(camrow,t===1);show(S.cam,t===9);show(lens,t===1);show(S.osc,t===2);show(S.med,t===3||t===4);
-  show(S.nz,t===5);show(S.gr,t===6);show(S.tx,t===7);show(cabo,t===8);cabo.hidden=false;
+  show(S.nz,t===5);show(S.gr,t===6);show(S.tx,t===7);show(cabo,t===8);$('#ymix').value=P.ymix;
   for(let n=1;n<=8;n++){const c=$('#g_osc'+n).parentElement;c.style.gridColumn='1/-1';show(c,n===k)}[1,2].forEach(n=>show($('#g_med'+n).parentElement,t===n+2));
   for(let n=3;n<=8;n++){$('#bosc'+n).value=P['osc'+n];$('#pal'+n).value=P['pal'+n]}};
 $('[data-t=swap]').onclick=()=>{const k='swap'+(mx>1?mx:'');P[k]=P[k]?0:1;up();syncCut()};
-[barra,...blocos,ajuste].flatMap(c=>[...c.querySelectorAll('button:not(.star)')]).forEach((b,i)=>b.id='px'+i);
+[barra,...blocos,ajuste,$('#prog')].flatMap(c=>[...c.querySelectorAll('button:not(.star)')]).forEach((b,i)=>b.id='px'+i);
   blocos.forEach((c,i)=>c.querySelectorAll('button:not(.star)').forEach(b=>b.setAttribute('aria-label',b.textContent+' · Mixer '+(i+1))));
-  patch(P);painel();paintKeys()}
+  patch(P);painel();paintKeys();paintStars()}
 </script>
 </body>
 </html>
