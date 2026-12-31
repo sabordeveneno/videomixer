@@ -385,7 +385,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
 <script>
 const $=s=>document.querySelector(s);
 const cv=$('#c'),msg=$('#msg'),ui=$('#ui');
-const gl=cv.getContext('webgl',{antialias:false,preserveDrawingBuffer:false})||cv.getContext('experimental-webgl');
+const gl=cv.getContext('webgl2',{antialias:false,preserveDrawingBuffer:false});
 if(!gl){msg.textContent='Não foi possível criar o contexto WebGL (o navegador pode tê-lo bloqueado após uma falha da GPU). Feche e reabra o navegador; veja chrome://gpu.';throw 0}
 
 var txtReady=false,txlhNow=null;
@@ -2312,8 +2312,9 @@ sync();
 function saveCfg(){try{localStorage.setItem('mixer.cfg',JSON.stringify({codec:CFG.codec,lat:CFG.lat,hp:CFG.hp,text:CFG.text,font:CFG.font,recAll:CFG.recAll,mbps:CFG.mbps,res:CFG.res,disk:CFG.disk}))}catch(e){}}
 let cvCW=0,cvCH=0;
 new ResizeObserver(es=>{const r=es[0].contentRect;cvCW=r.width;cvCH=r.height}).observe(cv);
-const hf=gl.getExtension('OES_texture_half_float'),cbhf=gl.getExtension('EXT_color_buffer_half_float'),hfl=gl.getExtension('OES_texture_half_float_linear');
-const f32=gl.getExtension('OES_texture_float'),cbf=gl.getExtension('WEBGL_color_buffer_float'),f32l=gl.getExtension('OES_texture_float_linear');
+const cbfl=gl.getExtension('EXT_color_buffer_float'),hf=(cbfl||gl.getExtension('EXT_color_buffer_half_float'))?{HALF_FLOAT_OES:gl.HALF_FLOAT}:null,cbhf=hf,hfl=hf;
+const f32=cbfl,cbf=cbfl,f32l=gl.getExtension('OES_texture_float_linear');
+const IFMT=t=>t===gl.FLOAT?gl.RGBA32F:t===gl.HALF_FLOAT?gl.RGBA16F:gl.RGBA8;
 const HFOK=!!(hf&&cbhf&&hfl),F32OK=!!(f32&&cbf&&f32l);
 cv.addEventListener('webglcontextlost',e=>{e.preventDefault();msg.textContent='Contexto gráfico perdido pelo sistema. Aguardando restauração…'});
 cv.addEventListener('webglcontextrestored',()=>location.reload());
@@ -2347,7 +2348,7 @@ function resize(){
     let ok=true;
     const mk=(w,h,ty)=>{
       w=w||W;h=h||H;
-      const t=tex();gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,ty||type,null);
+      const t=tex();gl.texImage2D(gl.TEXTURE_2D,0,IFMT(ty||type),w,h,0,gl.RGBA,ty||type,null);
       const f=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,f);
       gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
       const fok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;if(!fok&&!ty)ok=false;
@@ -2920,7 +2921,9 @@ function doSnap(){
 $('#hpchk').checked=!!CFG.hp;
 $('#hpchk').onchange=()=>{CFG.hp=$('#hpchk').checked?1:0;saveCfg()};
 {const dc=$('#diskchk');dc.checked=!!CFG.disk;if(!window.showSaveFilePicker)$('#disklbl').style.display='none';dc.onchange=()=>{CFG.disk=dc.checked?1:0;saveCfg()}}
-const tq=gl.getExtension('EXT_disjoint_timer_query');
+const tqx=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+const tq=tqx&&{TIME_ELAPSED_EXT:tqx.TIME_ELAPSED_EXT,GPU_DISJOINT_EXT:tqx.GPU_DISJOINT_EXT,QUERY_RESULT_AVAILABLE_EXT:gl.QUERY_RESULT_AVAILABLE,QUERY_RESULT_EXT:gl.QUERY_RESULT,
+  createQueryEXT:()=>gl.createQuery(),beginQueryEXT:(a,q)=>gl.beginQuery(a,q),endQueryEXT:a=>gl.endQuery(a),getQueryObjectEXT:(q,p)=>gl.getQueryParameter(q,p),deleteQueryEXT:q=>gl.deleteQuery(q)};
 const HUD={on:false,last:0,ft:0,upd:0,ms:{},pend:[],cur:null,E:null};
 function qBegin(n){
   if(!HUD.on||!tq||!n||HUD.cur||HUD.pend.length>60)return;
@@ -3039,6 +3042,31 @@ function stage(p,dst,inTex,histTex,setup,name){
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
   qEnd();
 }
+// Cadeia de sinal: cada passe lê o composto atual e grava o próximo.
+const CADEIA=[
+  {nome:'Sinal enc',stp:0},
+  {nome:'Sinal RF',stp:3},
+  {nome:'Bend',bend:true,se:E=>E.schain>1.5&&(E.bfb!==0||E.bgnd>0||E.bclp>0)},
+  {nome:'Sinal Y/C',stp:1},
+  {nome:'Sinal FIR',stp:2,final:true}];
+function rodaCadeia(o,E,lines,n,key,out){
+  const pal=E.sstd>.5&&E.sstd<1.5;let atual=o,pp=0;
+  for(const p of CADEIA){
+    if(p.se&&!p.se(E))continue;
+    if(p.bend){
+      if(!T.BN||T.BN.key!==key){
+        if(T.BN){gl.deleteTexture(T.BN.t);gl.deleteFramebuffer(T.BN.f);fbo=fbo.filter(r=>r!==T.BN)}
+        gl.activeTexture(gl.TEXTURE7);T.BN=Object.assign(mkRT(n,lines),{w:n,h:lines,key});
+      }
+      stage(pbnd,T.BN,atual,null,()=>{['bfb','bfbd','bgnd','bclp','bclt'].forEach(k=>U(pbnd,k,E[k]));
+        U(pbnd,'cg',E.cg);U(pbnd,'alp',E.bfbw>=7?1:1-Math.exp(-6.28318*E.bfbw*E.bfbd*.001));U(pbnd,'ta',pal?52:52.6);U(pbnd,'clines',lines)},p.nome);
+      atual=compTex=T.BN.t;continue;
+    }
+    const dst=p.final?out:T.N[pp++%2];
+    stage(psg,dst,atual,null,()=>{SGK.forEach(k=>U(psg,k,E.cabl>0&&(k==='bwy'||(E.schain<.5&&(k==='bwi'||k==='bwq')))?Math.min(E[k],Math.pow(333/E.cabl,2)):E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',p.stp);U(psg,'ilaceon',(P.ilaceon&&P.crton&&!P.hz30)?1:0)},p.nome);
+    atual=dst.t;
+  }
+}
 function ntsc(o,E){
   if(E.schain<.5&&E.snr>76.8&&E.npul<=0&&!E.cdel&&!E.cabl&&!E.njit&&E.bwy>=6&&E.bwi>=3&&E.bwq>=3)return o;
   const lines=Math.max(2,Math.round(E.clines)),n=(E.sstd>.5&&E.sstd<1.5)?922:753,key=n+'x'+lines;
@@ -3048,21 +3076,7 @@ function ntsc(o,E){
     T.N=[0,1].map(()=>Object.assign(mkRT(n,lines),{w:n,h:lines}));T.N.key=key;
   }
   const out=rt('S',1);
-  const bend=E.schain>1.5&&(E.bfb!==0||E.bgnd>0||E.bclp>0);
-  let prev=o;
-  [[T.N[0],0],[T.N[1],3],[T.N[0],1],[out,2]].forEach(([dst,i])=>{
-    stage(psg,dst,prev,null,()=>{SGK.forEach(k=>U(psg,k,E.cabl>0&&(k==='bwy'||(E.schain<.5&&(k==='bwi'||k==='bwq')))?Math.min(E[k],Math.pow(333/E.cabl,2)):E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',i);U(psg,'ilaceon',(P.ilaceon&&P.crton&&!P.hz30)?1:0)},['Sinal enc','Sinal Y/C','Sinal FIR','Sinal RF'][i]);
-    prev=dst.t;
-    if(i===3&&bend){
-      if(!T.BN||T.BN.key!==key){
-        if(T.BN){gl.deleteTexture(T.BN.t);gl.deleteFramebuffer(T.BN.f);fbo=fbo.filter(r=>r!==T.BN)}
-        gl.activeTexture(gl.TEXTURE7);T.BN=Object.assign(mkRT(n,lines),{w:n,h:lines,key});
-      }
-      stage(pbnd,T.BN,prev,null,()=>{['bfb','bfbd','bgnd','bclp','bclt'].forEach(k=>U(pbnd,k,E[k]));
-        U(pbnd,'cg',E.cg);U(pbnd,'alp',E.bfbw>=7?1:1-Math.exp(-6.28318*E.bfbw*E.bfbd*.001));U(pbnd,'ta',(E.sstd>.5&&E.sstd<1.5)?52:52.6);U(pbnd,'clines',lines)},'Bend');
-      prev=T.BN.t;compTex=prev;
-    }
-  });
+  rodaCadeia(o,E,lines,n,key,out);
   return out.t;
 }
 const BKMAX=6,BTY=HFOK?hf.HALF_FLOAT_OES:(F32OK?gl.FLOAT:gl.UNSIGNED_BYTE),BQ=(HFOK||F32OK)?0:1;
