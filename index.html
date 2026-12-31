@@ -93,6 +93,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
 .sels .sel{flex-direction:column;align-items:stretch;gap:1px;font-size:11px}
 .sels select,.sels input[type=color]{width:100%;min-width:0;box-sizing:border-box}
 .sels button{min-width:0;font-size:11px}
+.sec:has(>h4[style*="none"]){display:none}
 </style>
 </head>
 <body>
@@ -285,7 +286,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_scomp"></div>
         <h4 class="cfg">Decoder</h4>
         <div class="grid" id="g_sdecod"></div>
-        <h4 class="cfg">Ruído / sync</h4>
+        <h4 class="cfg">Ruído</h4>
         <div class="grid" id="g_snz"></div>
         <h4 class="cfg">RF</h4>
         <div class="grid" id="g_srf"></div>
@@ -306,8 +307,8 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="grid" id="g_bxt"></div>
         <h4 class="cfg">Atraso PAL</h4>
         <div class="grid" id="g_bpl"></div>
-        <h4 class="cfg">Sync</h4>
-        <div class="grid" id="g_bsy"></div>
+        <h4 class="cfg" style="display:none">Sync</h4>
+        <div class="grid" style="display:none" id="g_bsy"></div>
         <h4 class="cfg">Deflexão</h4>
         <div class="row"><label class="sel">Sinal na bobina <select id="ymix"><option value="1">Mixer 1</option><option value="2">Mixer 2</option><option value="3">Mixer 3</option><option value="4">Mixer 4</option></select></label></div>
         <div class="grid" id="g_bdf"></div>
@@ -582,11 +583,9 @@ const defs=[
  ['cdang','Ângulo R-Y (°)',-25,25,.5,0],
  ['cdgy','Ganho G-Y',.5,1.5,.01,1],
  ['ckill','Limiar killer (dB)',10,50,1,30],
- ['bpll','Trava PLL',.02,1,.01,.5],
- ['#','Ruído e sync'],
+ ['#','Ruído'],
  ['snr','SNR (dB)',15,80,.5,60],
  ['npul','Pulsos de ruído',0,1,.01,0],
- ['njit','Jitter de base',0,1,.01,0],
  ['#','RF e fantasmas'],
  ['rfm','Ruído: AM 0 → FM 1',0,1,.01,0],
  ['ghost','Fantasma',0,1,.01,0],
@@ -608,10 +607,6 @@ const defs=[
  ['bxf','Desvio (kHz)',-100,100,.1,0],
  ['bxj','Instabilidade',0,1,.01,0],
  ['#','Bend: sync'],
- ['bsv','Vídeo',0,1,.01,0],
- ['bsth','Nível de corte',0,1,.01,.25],
- ['bsa','Microfone',0,1,.01,0],
- ['bsx','Bend no sync',0,1,.01,.5],
  ['#','Bend: contato'],
  ['bct','Falhas',0,1,.01,0],
  ['bctr','Ritmo (/s)',.5,30,.5,8],
@@ -662,12 +657,7 @@ const defs=[
  ['cpure','Pureza',0,1,.01,.03],
  ['cdome','Doming',0,1,.01,.05],
  ['#','Sync'],
- ['sroll','Roll vertical',-1,1,.01,0],
- ['shold','Hold horizontal',-1,1,.01,0],
- ['sjit','Jitter de linha',0,1,.01,0],
- ['slos','Perda de sync (s)',0,3,.05,0],
- ['slum','Luma → linha',0,1,.01,0],
- ['clampd','Clamp escorrega',0,1,.01,0],
+ ['dsync','Dessincronia',0,1,.01,.5],
  ['#','Vidro'],
  ['crad','Raio (cm)',0,400,5,150],
  ['cglsoft','Desfoque',0,1,.01,.08],
@@ -675,7 +665,6 @@ const defs=[
  ['ccorner','Cantos (%)',0,20,.5,4],
  ['#','Energia'],
  ['inst','Instabilidade',0,1,.01,.2],
- ['afc','Inércia do sync',0,1,.01,.4],
  ['psag','Queda de tensão',0,1,.01,0],
  ['phum','Zumbido',0,1,.01,0],
  ['avtau','AGC/ABL (s)',0,2,.05,0],
@@ -769,7 +758,7 @@ function applyRange(id,mn,mx,save,temp){
   if(RNGUI[id])RNGUI[id].show();
 }
 function setSlider(id,val,expand){
-  const o=SL[id],lm=META.lim[id];
+  const o=SL[id],lm=META.lim[id];if(!o){P[id]=val;return}
   if(lm)val=Math.min(lm[1],Math.max(lm[0],val));
   if(expand){const mn=+o.inp.min,mx=+o.inp.max;if(val<mn||val>mx)applyRange(id,Math.min(mn,val),Math.max(mx,val),expand!=='temp',expand==='temp')}
   val=Math.min(+o.inp.max,Math.max(+o.inp.min,val));
@@ -1638,6 +1627,12 @@ float FS();
 float cg0(){return (cabl>0.&&schain>.5)?pow(10.,-.15*sqrt(FS())*cabl/333.):1.;}
 float TA(){return(sstd>.5&&sstd<1.5)?52.:52.6;}
 float FS(){return sstd>1.5?3.575611:(sstd>.5?4.43361875:3.579545);}
+uniform sampler2D tv;uniform float dsync;float eb=0.;
+float TL(){return(sstd>.5&&sstd<1.5)?64.:63.5;}
+float HB(){return TL()-TA();}
+float xa(float x){return(x*TL()-HB())/TA();}
+float xb(float u){return(u*TA()+HB())/TL();}
+vec4 T1(vec2 u){return texture2D(tex,vec2(xb(u.x),u.y));}
 float cn(vec2 uv,float sz,float sd){
   float px=uv.x*960./max(sz,1.),i=floor(px),f=fract(px);
   f=f*f*(3.-2.*f);
@@ -1681,7 +1676,7 @@ float enc0(vec2 u,float ln){
 float enc(vec2 u,float ln){return (cabt<.5?1.:(cabt<1.5?2.:.667))*clamp(enc0(u,ln),-.2,1.2);}
 // FM: o discriminador entrega ruído que cresce com a frequência (diferença de amostras vizinhas)
 float nrf(vec2 u,float ln){float a=nz(u,ln,0.);return rfm>0.?mix(a,(a-nz(u-vec2(1./580.,0.),ln,0.))*.7071,rfm):a;}
-float rd(vec2 u,float ln){return u.x<0.||u.x>1.?0.:de(texture2D(tex,u).r);}
+float rd(vec2 u,float ln){float x=xb(u.x);return x<0.||x>1.?0.:de(T1(u).r);}
 float sig(vec2 u,float ln){
   float s=rd(u,ln);
   // eco por descasamento: ida e volta no cabo (v ≈ 198 m/µs)
@@ -1697,10 +1692,17 @@ float sig(vec2 u,float ln){
     if(h(c)<rfm*(32.-snr)*.0004)s=h(c+5.3)>.5?1.1:-.2;}
   return s;
 }
-float S0(vec2 u){return de(texture2D(tex,u).r);}
+float S0(vec2 u){return de(T1(u).r);}
+float lv(float us,float y){return de(texture2D(tex,vec2(us/TL(),y)).r);}
+// apagamento horizontal: pórtico, pulso de sync (-40 IRE) e burst
+float vb(float us,float ln){
+  float k=cabt<.5?1.:(cabt<1.5?2.:.667);
+  if(us>1.5&&us<6.2)return -.4*k;
+  if(us>6.9&&us<9.4)return .2*k*(schain>1.5?cg0():1.)*cos(6.28318*(FS()*(us-HB())+lph(ln)));
+  return 0.;}
 float aw(vec2 u){vec2 d=vec2(0.,(ilaceon>.5?2.:1.)*(sstd>.5?2.:1.)/clines),hh=vec2(.5/(FS()*TA()),0.);return smoothstep(.03,.12,abs(.5*(S0(u)+S0(u+hh))-.5*(S0(u+d)+S0(u+d+hh))));}
 float dm(vec2 u,float ln,float k,bool comb){
-  float ph=6.28318*(FS()*u.x*TA()*(1.+sube*.05)+lph(ln)+subl*.25*ln+FS()*TA()*bref(ln))+dph;
+  float ph=6.28318*(FS()*u.x*TA()*(1.+sube*.05)+lph(ln)+subl*.25*ln)+dph;
   // cristal fora de frequência: o matiz gira ao longo da linha; além da captura do PLL, a fase corre de linha em linha
   if(bxf!=0.||bxj>0.){float df=bxf*.001,lk=smoothstep(.5,2.,abs(bxf));
     ph+=6.28318*(df*u.x*TA()+lk*fract(df*63.5*ln+bxf*t*.37)+bxj*(.35*(h(vec2(ln,floor(t*30.)))-.5)+.25*sin(t*5.3+ln*.02)));}
@@ -1710,14 +1712,14 @@ float dm(vec2 u,float ln,float k,bool comb){
 }
 float ch(vec2 u,float ln,float k){
   float b=0.;
-  if(schain<1.5){vec4 p=texture2D(tex,u);b=.5*(de(k<.5?p.b:p.a)+.7*nA*nz(u,ln,1.+k)/cg0());}
+  if(schain<1.5){vec4 p=T1(u);b=.5*(de(k<.5?p.b:p.a)+.7*nA*nz(u,ln,1.+k)/cg0());}
   if(schain<1.5)return b;
   float c;
   if(sstd>.5){
     vec2 d=vec2(0.,(ilaceon>.5?2.:1.)/clines);
     float lp=ln-(ilaceon>.5?2.:1.); // linha anterior do mesmo campo
     float cur=dm(u,ln,k,false);
-    dph=bph+pdlf*.0174533;float prv=dm(u+d,lp,k,false);dph=bph; // erro na linha atrasada gera barras de Hanover
+    dph=eb+pdlf*.0174533;float prv=dm(u+d,lp,k,false);dph=eb; // erro na linha atrasada gera barras de Hanover
     if(k<.5){cur*=sv(ln);prv*=sv(lp);}
     c=(cur+pdlg*prv)/(1.+pdlg);
   }else c=dm(u,ln,k,sdec>.5&&(sdec<1.5||sdec>2.5));
@@ -1725,7 +1727,7 @@ float ch(vec2 u,float ln,float k){
 }
 float ys(vec2 u,float ln){
   float b=0.;
-  if(schain<1.5)b=de(texture2D(tex,u).g)+nA*nz(u,ln,0.);
+  if(schain<1.5)b=de(T1(u).g)+nA*nz(u,ln,0.);
   if(schain<1.5)return b;
   float s=S0(u);
   if(sdec>2.5){vec2 dl=vec2(0.,(ilaceon>.5?2.:1.)*(sstd>.5?2.:1.)/clines);float lc=.5*(s+S0(u+dl)),lnn=.5*(s+S0(u+vec2(.5/(FS()*TA()),0.)));s=mix(lc,lnn,aw(u));}
@@ -1742,17 +1744,37 @@ float fir(float x,float fc,float M){
 }
 vec3 ax(float y,float ry,float by){float a=cdang*.0174533,V=.877*ry,U=.492*by;ry=(V*cos(a)+U*sin(a))/.877;return y+vec3(ry,(-.5094*ry-.1942*by)*cdgy,by);}
 void main(){
-  dph=bph;
   float ln=floor((1.-v.y)*clines); // linha 0 no topo
   nA=pow(10.,-snr/20.)*3.46;
   float ta=TA();
-  if(stp>2.5){vec4 p=texture2D(tex,v),r=dq(vec4(en(sig(v,ln)),p.gba));gl_FragColor=vec4(r.r,p.gba);return;}
-  if(stp<.5){
-    vec3 d=ycf(v+vec2(tbe(ln),0.));
-    gl_FragColor=dq(vec4(en(enc(v+vec2(tbe(ln),0.),ln)),en(d.x),en(d.y),en(d.z)));return;
+  if(stp>3.5){ // a TV mede sync e burst em cada linha
+    float a=clamp(bpll,.02,1.),w=1.,cC=0.,cS=0.,amp=0.,sx=0.,sw=0.,sw0=0.,tip=0.,porch=0.,d=0.;
+    for(int k=0;k<6;k++){
+      float y=v.y+float(k)/clines,l=ln-float(k),c=0.,q=0.,fk=exp(-float(k)*.5);
+      for(int i=0;i<32;i++){float us=float(i)*.25+.125,x=lv(us,y),m=step(x,-.24)*fk;sx+=m*us;sw+=m;if(k==0){sw0+=m;tip+=m*x;}}
+      if(k==0&&sw>0.)d=sx/sw-3.85;
+      for(int i=0;i<40;i++){float us=6.9+d+float(i)*.0625,x=lv(us,y),p=6.28318*(FS()*(us-HB())+lph(l));c+=x*cos(p)/20.;q+=x*sin(p)/20.;if(k==0)porch+=x/40.;}
+      if(k==0)amp=length(vec2(c,q))/.2;
+      cC+=w*c;cS+=w*q;w*=1.-a;
+    }
+    float o=sw>6.?clamp((sx/sw-3.85)/ta,-.06,.06):(h(vec2(ln,floor(t*30.)))-.5)*.1; // sem sync: rasga
+    o=clamp(o*2.*dsync,-.06,.06);
+    float g=clamp(.4/max(porch-tip/max(sw0,1.),.2),.6,2.);
+    gl_FragColor=v.x<.5?vec4(o*8.+.5,atan(-cS,cC+1e-5)/6.28318+.5,amp*.5,g*.5):vec4(porch+.5,0.,0.,1.);return;
   }
+  vec2 u=vec2(xa(v.x),v.y);
+  if(stp>2.5){vec4 p=texture2D(tex,v),r=dq(vec4(en(sig(u,ln)),p.gba));gl_FragColor=vec4(r.r,p.gba);return;}
+  if(stp<.5){
+    float j=tbe(ln),us=v.x*TL()+j*TA();u.x+=j;
+    vec3 d=ycf(u);
+    gl_FragColor=dq(vec4(en(us<HB()?vb(us,ln):enc(u,ln)),en(d.x),en(d.y),en(d.z)));return;
+  }
+  float ly=(floor(v.y*clines)+.5)/clines;
+  vec4 m=texture2D(tv,vec2(.25,ly));
+  float off=(m.r-.5)/8.,A=m.b*2.,G=schain>2.5?m.a*2.:1.,pb=texture2D(tv,vec2(.75,ly)).r-.5; // AGC só em RF
+  eb=(m.g-.5)*6.28318;dph=eb;
   if(stp<1.5){
-    {vec4 q=dq(vec4(en(ys(v,ln)),en(ch(v,ln,0.)),en(ch(v,ln,1.)),1.));q.a=1.;gl_FragColor=q;}return;
+    vec4 q=dq(vec4(en(ys(u,ln)),en(ch(u,ln,0.)),en(ch(u,ln,1.)),1.));q.a=1.;gl_FragColor=q;return;
   }
   float yl=(floor(v.y*clines)+.5)/clines,fs=ns/ta;
   vec3 acc=vec3(0.),S=vec3(0.);
@@ -1764,16 +1786,17 @@ void main(){
     float x=float(i);
     if(abs(x)>Mx)continue;
     vec3 w=vec3(fir(x,fc3.x,Mv.x),fir(x,fc3.y,Mv.y),fir(x,fc3.z,Mv.z));
-    float px=v.x+x/ns;float bl=step(0.,px)*step(px,1.);
-    if(abs(x)<=Mv.x)acc.x+=bl*w.x*de(texture2D(tex,vec2(px,yl)).r);
+    float px=v.x+off+x/ns;float bl=step(0.,px)*step(px,1.);
+    if(abs(x)<=Mv.x)acc.x+=bl*w.x*de(T1(vec2(px,yl)).r);
     if(abs(x)<=Mc){
-      vec2 c=texture2D(tex,vec2(px-cdel*.001/ta,yl)).gb;
+      vec2 c=T1(vec2(px-cdel*.001/ta,yl)).gb;
       acc.y+=bl*w.y*2.*de(c.x);acc.z+=bl*w.z*2.*de(c.y);
     }
     S+=w;
   }
   vec3 o=acc/S;
-  if(schain>1.5)o.yz/=cg0()*bg; // ACC (bg: ganho do burst depois do bend)
+  if(schain>1.5)o.yz*=A>.15?1./max(A,.3):0.; // ACC e color killer pelo burst medido
+  o.x=(o.x-pb)*G; // clamp no pórtico
   if(ckon>.5)o.yz*=smoothstep(ckill-8.,ckill,snr+20.*log(cg0())/log(10.));
   if(npul>0.){
     float ep=floor(t*8.);
@@ -1823,20 +1846,20 @@ void main(){
 }`;
 // Separador de sync enganado: 0 mede o vazamento por linha, 1 integra o vertical, 2 reamostra a imagem
 const SYS=HEAD+`
-uniform sampler2D tex,hist,phs,aud,cmp;uniform float stp,t,dts,bsv,bsa,bsth,mk,bsx,ta,fsc;
+uniform sampler2D tex,hist,phs,aud,cmp;uniform float stp,t,dts,bsv,bsa,bsth,mk,bsx,ta,fsc,fraco;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 float ph(sampler2D s){vec4 c=texture2D(s,vec2(.5));return c.r+c.g/255.;}
 void main(){
   if(stp<.5){float d=0.;for(int i=0;i<8;i++)d+=step(dot(texture2D(tex,vec2((float(i)+.5)/8.,v.y)).rgb,vec3(.299,.587,.114)),bsth);
     // o que desce abaixo do apagamento é lido como pulso de sync (média de um ciclo tira a croma)
     float f=0.;
-    if(bsx>0.){float q=.25/(fsc*ta);for(int i=0;i<8;i++){float x=(float(i)+.5)/8.,m=0.;
+    if(bsx>0.){float q=.25/(fsc*ta);for(int i=0;i<8;i++){float x=.18+.82*(float(i)+.5)/8.,m=0.;
       for(int j=0;j<4;j++)m+=texture2D(cmp,vec2(x+float(j)*q,v.y)).r;
       f+=step((m/4.-.45)/.33,-.06);}}
     float erro=clamp(bsv*d/8.+bsx*f/4.,0.,1.);
     gl_FragColor=mix(texture2D(hist,v),vec4(erro,texture2D(aud,vec2(1.-v.y,.5)).r,0.,1.),mk);return;}
   if(stp<1.5){float m=0.,a=0.;for(int i=0;i<32;i++){vec4 c=texture2D(tex,vec2(.5,(float(i)+.5)/32.));m+=c.r;a+=abs(c.g-.502);}
-    float drive=m/32.+bsa*a/8.,sp=max(0.,drive-.35)*2.,p=ph(hist);
+    float drive=m/32.+bsa*a/8.+fraco,sp=max(0.,drive-.35)*2.,p=ph(hist);
     if(sp>0.)p=fract(p+sp*dts);else{float k=dts*1.5;p=p>.5?p+min(1.-p,k):p-min(p,k);p=fract(p);} // sem vazamento, volta a travar
     float x=p*255.;gl_FragColor=vec4(floor(x)/255.,fract(x),0.,1.);return;}
   float y=mod(v.y+ph(phs)*1.06,1.06);
@@ -3014,14 +3037,17 @@ function modulate(dt){
     });
   }
   audGain=E.again;
-  E.clines=P.clines;E.fxmulti=Math.round(E.fxmulti);E.fxstrobe=Math.round(E.fxstrobe);
+  E.clines=P.clines;
+  {const d=P.dsync??.5,fraco=Math.max(0,d-.5);
+  Object.assign(E,{dsync:d,njit:0,bpll:.5,afc:.4,sroll:0,shold:0,sjit:0,bsa:0,bsth:.25,slum:fraco,clampd:fraco*.8,bsv:fraco*2,bsx:Math.min(1,d*2),
+    fraco:2*d*Math.min(1,Math.max(0,(18-E.snr)/12))})}E.fxmulti=Math.round(E.fxmulti);E.fxstrobe=Math.round(E.fxstrobe);
   return E;
 }
 const LNK=['zoom','rot','ox','oy','cyaw','cpit','cedge','wobamt','wobfreq','wobspd','wobrnd','wobjit','lca','lsplit','lvig','lvigr','lvigs','lvigf','lvigx','lvigy'];
 const FBK=['nres','oscch','oscchs','oscchw','oscch2','oscchs2','oscchw2','oscdrift','llin','nzscale','nzspd','nzcon','nzgrain','gtype','gmir','gang','gspin','gcyc','gspd','txsize','txx','txy','txscroll','wrot','wspin','mixmode','src2A','src2B','mix2','md2','wmode2','osc3','osc4','oscfreq3','oscfreq4','oscspd3','oscspd4','oscrot3','oscrot4','oscspin3','oscspin4','oscch3','oscch4','oscchs3','oscchs4','oscchw3','oscchw4','pal3','pal4','srcC','srcD','mdC','mdD','pal1','pal2','srcA','srcB','osc2','oscfreq2','oscspd2','oscrot','oscspin','oscrot2','oscspin2','wsoft','swap','pip','pipsrc','pipx','pipy','pipsz','edge','dif','difr','lgain','lcon','loff','satm','decay','hue','key','kinv','mir','oscmix','oscfreq','oscspd','osc','wmode'];
 const DSK=['noise','post','inv','sol','re','rdisp','rdens'];
 const FXK=['llin','fxmos','fxmulti','fxpaint','fxneg','fxmono','fxmir','fxsepia'];
-const SGK=['rfm','bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
+const SGK=['dsync','rfm','bwy','bwi','bwq','cdel','snr','sube','subl','npul','ghost','ghostd','ckill','ckon','ghpol','ghost2','ghostp','nyq','sbeat','cdang','cdgy','clines','sstd','schain','sdec','senc','njit','bpll','sdg','sdp','cabl','cabt','bxf','bxj','pdlg','pdlf','bg','bph'];
 const CAMK=['cambayer','camveil','camknee','camdet','camdif','camgain','camwb','camlag','cambloom','camsmear','camnoise','fxblur','camagc','camagcs','lin','shutx','camhz','hz30','ptau'];
 const CRK=['mpix','vsag','hoff','voff','dfx','dfy','dff','dfa','dfs','cgtg','cgtc','ptail','pscan','cfoc','cdome','ctvset','cwp','cprim','cmaskp','cglsoft','cglhalo','cbri','ccon','csat','ctint','csharp','cgam','ctemp','csetup','cscan','clines','cbloom','cbsize','ilace','cconv','cpure','chs','cmask','cmaskj','cmaskr','cmaskt','sroll','shold','sjit','slum','clampd','psag','phum','crad','cdist','cdiag','cpitch','aalim','covs','ccorner','ptau','cglassz','lin'];
 function perTime(E){
@@ -3047,35 +3073,40 @@ const CADEIA=[
   {nome:'Sinal enc',stp:0},
   {nome:'Sinal RF',stp:3},
   {nome:'Bend',bend:true,se:E=>E.schain>1.5&&(E.bfb!==0||E.bgnd>0||E.bclp>0)},
+  {nome:'Sinal TV',stp:4,medida:true},
   {nome:'Sinal Y/C',stp:1},
   {nome:'Sinal FIR',stp:2,final:true}];
 function rodaCadeia(o,E,lines,n,key,out){
-  const pal=E.sstd>.5&&E.sstd<1.5;let atual=o,pp=0;
+  const pal=E.sstd>.5&&E.sstd<1.5;let atual=o,pp=0;const nf=n>800?1135:910;
   for(const p of CADEIA){
     if(p.se&&!p.se(E))continue;
     if(p.bend){
       if(!T.BN||T.BN.key!==key){
         if(T.BN){gl.deleteTexture(T.BN.t);gl.deleteFramebuffer(T.BN.f);fbo=fbo.filter(r=>r!==T.BN)}
-        gl.activeTexture(gl.TEXTURE7);T.BN=Object.assign(mkRT(n,lines),{w:n,h:lines,key});
+        gl.activeTexture(gl.TEXTURE7);T.BN=Object.assign(mkRT(nf,lines),{w:nf,h:lines,key});
       }
       stage(pbnd,T.BN,atual,null,()=>{['bfb','bfbd','bgnd','bclp','bclt'].forEach(k=>U(pbnd,k,E[k]));
-        U(pbnd,'cg',E.cg);U(pbnd,'alp',E.bfbw>=7?1:1-Math.exp(-6.28318*E.bfbw*E.bfbd*.001));U(pbnd,'ta',pal?52:52.6);U(pbnd,'clines',lines)},p.nome);
+        U(pbnd,'cg',E.cg);U(pbnd,'alp',E.bfbw>=7?1:1-Math.exp(-6.28318*E.bfbw*E.bfbd*.001));U(pbnd,'ta',pal?64:63.5);U(pbnd,'clines',lines)},p.nome);
       atual=compTex=T.BN.t;continue;
     }
-    const dst=p.final?out:T.N[pp++%2];
-    stage(psg,dst,atual,null,()=>{SGK.forEach(k=>U(psg,k,E.cabl>0&&(k==='bwy'||(E.schain<.5&&(k==='bwi'||k==='bwq')))?Math.min(E[k],Math.pow(333/E.cabl,2)):E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',p.stp);U(psg,'ilaceon',(P.ilaceon&&P.crton&&!P.hz30)?1:0)},p.nome);
-    atual=dst.t;
+    const dst=p.medida?T.TV:p.final?out:T.N[pp++%2];
+    stage(psg,dst,atual,null,()=>{gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,p.medida?blankTex:T.TV.t);gl.uniform1i(L(psg,'tv'),6);SGK.forEach(k=>U(psg,k,E.cabl>0&&(k==='bwy'||(E.schain<.5&&(k==='bwi'||k==='bwq')))?Math.min(E[k],Math.pow(333/E.cabl,2)):E[k]));U(psg,'clines',lines);U(psg,'ns',n);U(psg,'stp',p.stp);U(psg,'ilaceon',(P.ilaceon&&P.crton&&!P.hz30)?1:0)},p.nome);
+    if(!p.medida)atual=dst.t;
   }
 }
 function ntsc(o,E){
   if(E.schain<.5&&E.snr>76.8&&E.npul<=0&&!E.cdel&&!E.cabl&&!E.njit&&E.bwy>=6&&E.bwi>=3&&E.bwq>=3)return o;
-  const lines=Math.max(2,Math.round(E.clines)),n=(E.sstd>.5&&E.sstd<1.5)?922:753,key=n+'x'+lines;
+  const lines=Math.max(2,Math.round(E.clines)),n=(E.sstd>.5&&E.sstd<1.5)?922:753,nf=n>800?1135:910,key=nf+'x'+lines;
   if(!T.N||T.N.key!==key){
     if(T.N){T.N.forEach(r=>{gl.deleteTexture(r.t);gl.deleteFramebuffer(r.f)});fbo=fbo.filter(r=>!T.N.includes(r))}
     gl.activeTexture(gl.TEXTURE7);
-    T.N=[0,1].map(()=>Object.assign(mkRT(n,lines),{w:n,h:lines}));T.N.key=key;
+    T.N=[0,1].map(()=>Object.assign(mkRT(nf,lines),{w:nf,h:lines}));T.N.key=key;
   }
   const out=rt('S',1);
+  if(!T.TV||T.TV.h!==lines){
+    if(T.TV){gl.deleteTexture(T.TV.t);gl.deleteFramebuffer(T.TV.f);fbo=fbo.filter(r=>r!==T.TV)}
+    gl.activeTexture(gl.TEXTURE7);T.TV=Object.assign(mkRT(2,lines),{w:2,h:lines});
+  }
   rodaCadeia(o,E,lines,n,key,out);
   return out.t;
 }
@@ -3221,7 +3252,7 @@ function syncSep(src,E){
   upAud(E.bsa>0);
   if(!T.SY){gl.activeTexture(gl.TEXTURE7);const m=(w,h)=>Object.assign(mkRT(w,h),{w,h});T.SY={L:[m(1,256),m(1,256)],li:0,P:[m(1,1),m(1,1)]}}
   const SY=T.SY,OUT=rt('So',1);
-  const set=i=>()=>{U(psy,'stp',i);U(psy,'dts',lastDt);U(psy,'mk',E.afc>0?1-Math.exp(-lastDt/(.15*E.afc)):1);['bsv','bsa','bsth'].forEach(k=>U(psy,k,E[k]));U(psy,'bsx',compTex?E.bsx:0);
+  const set=i=>()=>{U(psy,'stp',i);U(psy,'dts',lastDt);U(psy,'mk',E.afc>0?1-Math.exp(-lastDt/(.15*E.afc)):1);['bsv','bsa','bsth','fraco'].forEach(k=>U(psy,k,E[k]));U(psy,'bsx',compTex?E.bsx:0);
     U(psy,'ta',(E.sstd>.5&&E.sstd<1.5)?52:52.6);U(psy,'fsc',E.sstd<.5?3.5795:(E.sstd<1.5?4.4336:3.5756));
     gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,compTex||audTex);gl.uniform1i(L(psy,'cmp'),5);
     gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,audTex);gl.uniform1i(L(psy,'aud'),4);
@@ -3295,7 +3326,7 @@ function organic(E,time,dt){
 }
 // tranco no sync (troca de fonte, contato que abre ou fecha)
 function kick(f){const n=(curE&&curE.afc)||0;ORG.hv+=(Math.random()<.5?-1:1)*f*n*1.6;ORG.vv+=f*n*.9}
-const BENDS=['bfbw','bsx','bfb','bfbd','bgnd','bclp','bclt','bxf','bxj','bsv','bsth','bsa','bct','bctr','dfx','dfy','dff','dfa','pdlg','pdlf','pwr','yh','yv'];
+const BENDS=['bfbw','bfb','bfbd','bgnd','bclp','bclt','bxf','bxj','bct','bctr','dfx','dfy','dff','dfa','pdlg','pdlf','pwr','yh','yv'];
 let SCN={},scnArm=false;try{SCN=JSON.parse(localStorage.getItem('mixer.scenes'))||{}}catch(e){}
 function scnApply(v){for(const k of BENDS)setSlider(k,Number.isFinite(v[k])?v[k]:+defs.find(d=>d[0]===k)[5],'temp');P.bopen=v.bopen?1:0;sync()}
 for(const n of [1,2,3])$('#scn'+n).onclick=()=>{
@@ -3313,7 +3344,7 @@ function patch(X){X.cedge=0;for(const k of ['mixmode','md2','md3','md4'])if(X[k]
 let fbPost=null,tapW=0,tapH=0; // fbPost: saída final do quadro anterior, para o retorno
 let syncLoss={t0:0,d:0};
 // cortar para câmera, mídia ou oscilador em free-run: a TV perde o sync vertical/horizontal até o AFC travar de novo
-function syncCut(){const d=(lastE&&lastE.slos)||0;if(d>0){syncLoss={t0:performance.now(),d};kick(.8)}}
+function syncCut(){const k=(lastE&&lastE.dsync)||0,d=k*k*1.5;if(d>0){syncLoss={t0:performance.now(),d};kick(.8)}}
 // em "Todos os quadros" cada vídeo é posicionado no instante simulado, na velocidade original, seja qual for o fps dele
 let seekSince=0;
 function syncMedia(all,next){
@@ -3406,7 +3437,7 @@ function step(ms){
     const antes=o;o=ntsc(o,E);
     if(o!==antes&&H>E.clines*1.1){const LI=rt('Li',1);stage(pli,LI,o,null,()=>{U(pli,'clines',E.clines);U(pli,'hres',H)},'Linhas');o=LI.t}
   }
-  if(E.bsv>0||E.bsa>0||(compTex&&E.bsx>0))o=syncSep(o,E);
+  if(E.bsv>0||E.fraco>0||(compTex&&E.bsx>0))o=syncSep(o,E);
   fbPost=o;
   if(P.crton){
     const CC=rt('C',2),cd=CC[ci];
@@ -3461,7 +3492,7 @@ const blocos=[1,2,3,4].map(m=>{const x=m>1?m:'',md=m>1?'md'+m:'mixmode',mix=m>1?
   marks.push(()=>{const d=P[md]===4;show(forma,!d);show(wipe,!d&&P['wmode'+x]>0);show(key,!d);show(inv,!d)});
   return sec('Mixer '+m,row(plug('A',1),plug('B',2)),grade('gan'+(2*m-1),'key'+x,'gan'+2*m),fader,
     duo(sel('Modo',['Crossfade','Aditivo','Máximo','Diferença'].map((n,i)=>[n,i]),()=>P[md],v=>P[md]=v),forma),
-    row(nid('swap'+m,btn('A⇄B',()=>{P['swap'+x]=P['swap'+x]?0:1;syncCut()},()=>P['swap'+x])),inv),
+    row(nid('swap'+m,btn('A⇄B',()=>{P['swap'+x]=P['swap'+x]?0:1;[P['in'+(2*m-1)],P['in'+2*m]].some(v=>[1,3,4,9].includes(v))&&syncCut()},()=>P['swap'+x])),inv),
     wipe)});
 const lados=[1,2].map(i=>{const b=nid('lado'+i,btn('',()=>lado=i,()=>lado===i));marks.push(()=>b.textContent=(i>1?'B':'A')+' · '+nome(P['in'+(2*(mx-1)+i)]));return b});
 const vazio=el('p',{className:'hint'});
