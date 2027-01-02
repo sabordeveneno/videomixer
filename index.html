@@ -269,6 +269,7 @@ input:not([type=range]):not([type=checkbox]),textarea{-webkit-user-select:text;u
         <div class="row"><label class="sel">Largura <input id="resw" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label><label class="sel">Altura <input id="resh" class="cfgn" type="number" min="64" step="2" inputmode="numeric"></label></div>
         <div class="row"><select id="respre" aria-label="Resoluções comuns"></select><button id="resapply">Aplicar</button><button id="resauto">Automática</button><button data-t="r43" aria-pressed="true">Nativa</button></div>
         <p class="hint" id="resinfo"></p>
+        <div class="row"><label class="sel">Resolução interna <select id="ires"><option value="sd">SD (480 / 576 linhas)</option><option value="720">720p</option><option value="max">Igual à saída</option></select></label></div>
         <h4 class="cfg">Gravação</h4>
         <div class="row"><label class="sel">Mbps <input id="mbps" class="cfgn" type="number" min="1" max="200" step="1" inputmode="numeric"></label></div>
         <div class="row"><label class="sel">Codec <select id="reccodec" class="cfgn"><option value="0">VP9 (qualidade)</option><option value="1">VP8 (mais rápido)</option><option value="3">H.264 (MP4)</option></select></label></div>
@@ -2084,11 +2085,11 @@ const camTex=tex();
 const CFG=(()=>{
   let c={};try{c=JSON.parse(localStorage.getItem('mixer.cfg')||'null')||DEFCFG.cfg}catch(e){c=DEFCFG.cfg}
   const mx=Math.min(4096,gl.getParameter(gl.MAX_TEXTURE_SIZE)||2048),ok=n=>Number.isFinite(n)&&n>=64&&n<=mx;
-  return{codec:[0,1,3].includes(c.codec)?c.codec:0,lat:0,fps:[24,25,30,50,60,120].includes(c.fps)?c.fps:60,hp:c.hp===0?0:1,text:(typeof c.text==='string'?c.text.slice(0,200):'MIXER'),font:(Number.isInteger(c.font)&&c.font>=0&&c.font<5)?c.font:0,disk:c.disk?1:0,mbps:(Number.isFinite(c.mbps)&&c.mbps>=1&&c.mbps<=200)?c.mbps:30,
+  return{ires:['720','max'].includes(c.ires)?c.ires:'sd',codec:[0,1,3].includes(c.codec)?c.codec:0,lat:0,fps:[24,25,30,50,60,120].includes(c.fps)?c.fps:60,hp:c.hp===0?0:1,text:(typeof c.text==='string'?c.text.slice(0,200):'MIXER'),font:(Number.isInteger(c.font)&&c.font>=0&&c.font<5)?c.font:0,disk:c.disk?1:0,mbps:(Number.isFinite(c.mbps)&&c.mbps>=1&&c.mbps<=200)?c.mbps:30,
     res:(c.res&&ok(c.res.w)&&ok(c.res.h))?{w:Math.round(c.res.w)&~1,h:Math.round(c.res.h)&~1}:null,max:mx};
 })();
 sync();
-function saveCfg(){try{localStorage.setItem('mixer.cfg',JSON.stringify({codec:CFG.codec,fps:CFG.fps,hp:CFG.hp,text:CFG.text,font:CFG.font,mbps:CFG.mbps,res:CFG.res,disk:CFG.disk}))}catch(e){}}
+function saveCfg(){try{localStorage.setItem('mixer.cfg',JSON.stringify({codec:CFG.codec,fps:CFG.fps,hp:CFG.hp,text:CFG.text,font:CFG.font,mbps:CFG.mbps,res:CFG.res,disk:CFG.disk,ires:CFG.ires}))}catch(e){}}
 let cvCW=0,cvCH=0;
 new ResizeObserver(es=>{const r=es[0].contentRect;cvCW=r.width;cvCH=r.height}).observe(cv);
 const cbfl=gl.getExtension('EXT_color_buffer_float'),hf=(cbfl||gl.getExtension('EXT_color_buffer_half_float'))?{HALF_FLOAT_OES:gl.HALF_FLOAT}:null,cbhf=hf,hfl=hf;
@@ -2113,7 +2114,7 @@ function resize(){
     w=Math.round(lastW*k)&~1;h=Math.round(lastH*k)&~1}
   else{w=Math.round((cvCW||cv.clientWidth||innerWidth)*r)&~1;h=Math.round((cvCH||cv.clientHeight||innerHeight)*r)&~1}
   const hpWant=CFG.hp?1:0;
-  const sh=Math.min(h,P.sstd===1?576:480),sw=Math.round(sh*w/h)&~1;
+  const sh=Math.min(h,CFG.ires==='max'?h:CFG.ires==='720'?720:P.sstd===1?576:480),sw=Math.round(sh*w/h)&~1;
   const mesmoSinal=sw===W&&sh===H&&hpWant===hpWanted;
   if(mesmoSinal&&w===DW&&h===DH)return;
   DW=cv.width=w;DH=cv.height=h;
@@ -2162,6 +2163,7 @@ function resize(){
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,T.AV[0].t);
 }
 addEventListener('resize',resize);resize();
+$('#ires').value=CFG.ires;$('#ires').onchange=()=>{CFG.ires=$('#ires').value;saveCfg();resize()};
 $('#clear').onclick=()=>{
   fbo.forEach(o=>{gl.bindFramebuffer(gl.FRAMEBUFFER,o.f);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT)});
   gl.clearColor(0,0,0,1);if(T.MK)T.MK.key='';
@@ -2417,6 +2419,7 @@ function importConfig(j){
     const okn=n=>Number.isFinite(n)&&n>=64&&n<=CFG.max;
     if([24,25,30,50,60,120].includes(j.cfg.fps)){CFG.fps=j.cfg.fps;$('#fps').value=CFG.fps}
     if([0,1,3].includes(j.cfg.codec)){CFG.codec=j.cfg.codec;$('#reccodec').value=CFG.codec}
+    if(['sd','720','max'].includes(j.cfg.ires)){CFG.ires=j.cfg.ires;$('#ires').value=CFG.ires}
     if(j.cfg.hp===0||j.cfg.hp===1){CFG.hp=j.cfg.hp;$('#hpchk').checked=!!CFG.hp}
     if(Number.isFinite(j.cfg.mbps))CFG.mbps=Math.min(200,Math.max(1,j.cfg.mbps));
     if(j.cfg.res===null)CFG.res=null;
@@ -2435,7 +2438,7 @@ function importConfig(j){
 }
 $('#aexp').onclick=()=>{
   const d={app:'mixer-video',kind:'all',version:2,presets:saved,scenes:SCN,ranges:RNG,keys:KEYMAP,ui:UIP,
-    cfg:{fps:CFG.fps,mbps:CFG.mbps,res:CFG.res,codec:CFG.codec,hp:CFG.hp,text:CFG.text,font:CFG.font,disk:CFG.disk}};
+    cfg:{fps:CFG.fps,mbps:CFG.mbps,res:CFG.res,codec:CFG.codec,hp:CFG.hp,text:CFG.text,font:CFG.font,disk:CFG.disk,ires:CFG.ires}};
   saveBlob(new Blob([JSON.stringify(d,null,1)],{type:'application/json'}),'-tudo.json');
   msg.textContent='Tudo exportado: '+Object.keys(saved).length+' preset(s), '+Object.keys(KEYMAP).length+' atalho(s).';limpaMsg(3500);
 };
@@ -2696,7 +2699,7 @@ function hudUpdate(now){
   if(now-HUD.upd<250)return;HUD.upd=now;
   const fps=HUD.ft?1000/HUD.ft:0,real=tq&&Object.keys(HUD.ms).length>0;
   const data=real?HUD.ms:estCost(HUD.E);
-  const lines=['FPS '+fps.toFixed(0)+' · '+HUD.ft.toFixed(1)+' ms · '+W+'×'+H+' · '+hpBits+' bits'];
+  const lines=['FPS '+fps.toFixed(0)+' · '+HUD.ft.toFixed(1)+' ms · '+hpBits+' bits','Interna '+W+'×'+H+' → Saída '+DW+'×'+DH];
   const mx=Math.max(1e-6,...Object.values(data));
   for(const k of Object.keys(data)){
     if(!(data[k]>0))continue;
